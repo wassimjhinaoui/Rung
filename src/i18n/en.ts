@@ -47,6 +47,7 @@ export const en = {
     outputs: 'Out',
     groups: { input: 'Sensors and buttons', output: 'Outputs', relay: 'Relays', timer: 'Timers', counter: 'Counters' },
     undo: 'Undo',
+    newLevel: 'New level',
     emptyLadder: 'Your ladder is empty, so nothing can switch on. Tap + on a rung to add a contact.',
     allBlocks: 'No new blocks. Everything you know, together.',
     again: 'Again from an earlier goal',

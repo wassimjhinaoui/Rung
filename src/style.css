@@ -831,3 +831,4 @@ kbd {
 .scene .arc.on, .scene.failing[data-fail='short'] .arc, .scene.failing[data-fail='gapShort'] .arc { opacity: 1; }
 .scene.failing[data-fail='short'] .contactor, .scene.failing[data-fail='gapShort'] .contactor, .scene.failing[data-fail='jolt'] .contactor { animation: shake .07s linear 10; }
 @media (prefers-reduced-motion: reduce) { .scene .bigmotor.on { animation: none; } }
+.new-badge { display: inline-block; vertical-align: middle; margin-left: var(--s2); padding: 3px 9px; border-radius: var(--r-pill); background: var(--ink); color: #fff; font: 800 12px/1.2 var(--font-body); }

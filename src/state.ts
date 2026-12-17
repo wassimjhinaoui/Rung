@@ -70,6 +70,17 @@ function addGarageHold(s: Save) {
   s.coach = 99;
 }
 
+/** Levels added after a player finished the game would stay locked, since
+ *  unlocking happens when the level before is completed. Unlock the level
+ *  after every completed one, whenever a save loads. */
+function unlockAfterCompleted(s: Save) {
+  LEVELS.forEach((l, i) => {
+    const st = s.levels[l.id]?.stars ?? [];
+    const done = l.goals.every((_, g) => (st[g] ?? 0) > 0);
+    if (done && i + 1 < LEVELS.length) s.unlockedLevel = Math.max(s.unlockedLevel, i + 1);
+  });
+}
+
 /** The first version stored only the garage, with contacts as {sig, nc}. */
 function migrateV1(old: any): Save {
   const s = freshSave();
@@ -101,6 +112,7 @@ function load(): Save {
           migrations: s.migrations ?? [], coach: s.coach ?? 0,
         };
         addGarageHold(merged);
+        unlockAfterCompleted(merged);
         return merged;
       }
     }

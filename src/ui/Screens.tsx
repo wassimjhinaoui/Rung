@@ -64,7 +64,8 @@ export function Menu() {
       <p class="tagline">{t('ui.tagline')}</p>
 
       <button class="continue" onClick={go}>
-        <span class="continue-action">{fresh ? t('ui.start') : t('ui.continue')}</span>
+        <span class="continue-action">{fresh ? t('ui.start') : t('ui.continue')}
+          {!fresh && !save.value.seen.includes(nu.level) && <span class="new-badge">{t('ui.newLevel')}</span>}</span>
         <span class="continue-where">{t('ui.level', { n: levelIndex(nu.level) + 1 })}, {d.name}. {t('ui.goalOf', { n: nu.goal + 1, total: lv.goals.length })}: {goalTitle}</span>
         <Progress done={done(nu.level)} total={lv.goals.length} />
         <ChevronRight class="continue-arrow" size={28} />
