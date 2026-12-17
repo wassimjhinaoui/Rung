@@ -1,9 +1,9 @@
 // The play screen: goal, machine, ladder, controls, results.
 import { useSignalEffect } from '@preact/signals';
 import { useEffect, useRef } from 'preact/hooks';
-import { ChevronLeft, Gauge, Play, RotateCcw, Skull, Square, Wrench } from 'lucide-preact';
+import { Check, ChevronLeft, Gauge, Play, Repeat2, RotateCcw, Skull, Square, Wrench, X } from 'lucide-preact';
 import { signalsFor } from '../sim/levels';
-import { caption, driveInput, driveResets, failKind, frame, goal, level, levelSave, mode, result, save } from '../state';
+import { caption, driveInput, driveResets, failKind, frame, goal, level, levelSave, mode, result, runIndex, save } from '../state';
 import { dict, lang, sigText, t } from '../i18n';
 import {
   cycleSpeed, goToGoal, leaveGame, nextGoal, nextLevel, pressDrive, resetScene, runTests, startDrive, stopDrive, stopRun,
@@ -61,7 +61,48 @@ function GoalBar() {
       </ol>
       <h1 class="goal-title">{goalText.title}</h1>
       <p class="goal-text">{goalText.text}</p>
+      <TestList />
     </header>
+  );
+}
+
+type TestState = 'idle' | 'running' | 'passed' | 'failed';
+
+/** the goal's tests, in the order they run, with live ticks during a run */
+function TestList() {
+  const lv = level.value;
+  const ls = levelSave.value;
+  const scen = goal.value.scenarios;
+  const names = dict.value.levels[lv.id].tests as Record<string, string>;
+  const earlier = new Set(lv.goals.slice(0, ls.goal).flatMap((g) => g.scenarios.map((s) => s.id)));
+  const at = runIndex.value;
+  const r = result.value;
+  const state = (i: number): TestState => {
+    if (mode.value === 'run' && at >= 0) return i < at ? 'passed' : i === at ? 'running' : 'idle';
+    if (r?.kind === 'fail') return i < r.test ? 'passed' : i === r.test ? 'failed' : 'idle';
+    if (r?.kind === 'pass') return 'passed';
+    return 'idle';
+  };
+  const repeats = scen.some((s) => earlier.has(s.id));
+  return (
+    <div class="tests">
+      <ol class="test-list">
+        {scen.map((s, i) => {
+          const st = state(i);
+          const again = earlier.has(s.id);
+          return (
+            <li key={s.id} class={`test ${st}${again ? ' again' : ''}`} title={again ? t('ui.again') : undefined}>
+              <span class="test-mark" aria-hidden="true">
+                {st === 'passed' ? <Check size={13} strokeWidth={3} /> : st === 'failed' ? <X size={13} strokeWidth={3} /> : i + 1}
+              </span>
+              {again && <Repeat2 size={14} class="test-again" aria-label={t('ui.again')} />}
+              <span>{names[s.id]}</span>
+            </li>
+          );
+        })}
+      </ol>
+      {repeats && <p class="tests-note"><Repeat2 size={14} aria-hidden="true" />{t('ui.againNote')}</p>}
+    </div>
   );
 }
 
@@ -161,7 +202,7 @@ function ResultPanel() {
     return (
       <div class="result fail" role="dialog" aria-live="assertive">
         <h2>{f.headline}</h2>
-        <p class="result-meta">{t('ui.failedOf', { n: r.test + 1, total: r.of })}</p>
+        <p class="result-meta">{t('ui.failedOf', { n: r.test + 1, total: r.of })}: {(d.tests as Record<string, string>)[goal.value.scenarios[r.test].id]}</p>
         {r.newDisaster && <p class="chip"><Skull size={14} />{t('ui.newDisaster')}</p>}
         <details open={r.hintOpen}
           onToggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open && !r.hintOpen) track('hint', { level: level.peek().id, goal: levelSave.peek().goal, fail: r.fail }); }}><summary>{t('ui.showHint')}</summary><div class="hint-body"><HintFix level={lv.id} fail={r.fail} /><p>{f.hint}</p></div></details>

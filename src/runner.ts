@@ -5,7 +5,7 @@ import { countContacts, newPlc, scan } from './sim/ladder';
 import { DT, runScenario, type Frame, type Result } from './sim/machine';
 import { DISASTERS, LEVELS, levelIndex, signalsFor, stars, type LevelId } from './sim/levels';
 import {
-  caption, driveInput, driveResets, failKind, frame, freshLevel, goal, level, levelSave, live, mode, result, save,
+  caption, runIndex, driveInput, driveResets, failKind, frame, freshLevel, goal, level, levelSave, live, mode, result, save,
   screen, toast, updateLevel, updateSave, type Live,
 } from './state';
 import { dict, t } from './i18n';
@@ -128,6 +128,7 @@ export async function runTests() {
       const r = results[i];
       batch(() => {
         caption.value = { label: t('ui.testOf', { n: i + 1, total: results.length }), text: scen[r.scenario.id] };
+        runIndex.value = i;
         failKind.value = null;
         show(r.frames[0]);
       });
@@ -151,6 +152,7 @@ export async function runTests() {
     if (token === tk) {
       batch(() => {
         caption.value = null;
+        runIndex.value = -1;
         if (mode.peek() === 'run') mode.value = 'edit';
         live.value = null;
       });

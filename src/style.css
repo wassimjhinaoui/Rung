@@ -126,7 +126,7 @@ kbd {
   grid-area: goal;
   display: grid;
   grid-template-columns: auto 1fr auto;
-  grid-template-areas: 'back back pips' 'title title title' 'text text text';
+  grid-template-areas: 'back back pips' 'title title title' 'text text text' 'tests tests tests';
   gap: 0 var(--s2);
   align-items: center;
 }
@@ -730,3 +730,22 @@ kbd {
 .ladder .fix-ring { fill: var(--current-tint); stroke: var(--current); stroke-width: 2; stroke-dasharray: 5 4; }
 .ladder .ghost-chip { fill: none; stroke: var(--wire); stroke-width: 1.5; stroke-dasharray: 3 3; }
 .ladder .ghost-dots { fill: var(--muted); font-weight: 700; font-size: 16px; }
+
+/* the goal's tests: what will run, which are repeats, and live progress */
+.tests { grid-area: tests; margin-top: var(--s2); }
+.test-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.test { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px 0 4px; border-radius: 999px;
+  background: var(--board); border: 1.5px solid var(--line); font-size: 13px; font-weight: 700; color: var(--ink); transition: background .15s, border-color .15s; }
+.test-mark { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--ground); color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.test-again { color: var(--muted); flex: none; }
+.test.running { border-color: var(--current); background: var(--current-tint); }
+.test.running .test-mark { background: var(--current); color: #fff; animation: test-pulse 1s ease-in-out infinite; }
+.test.passed { border-color: #b4e0c6; background: var(--coil-tint); }
+.test.passed .test-mark { background: var(--coil); color: #fff; }
+.test.failed { border-color: var(--fault); background: #fde8eb; }
+.test.failed .test-mark { background: var(--fault); color: #fff; }
+.tests-note { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+.tests-note svg { flex: none; }
+@keyframes test-pulse { 50% { transform: scale(1.15); } }
+@media (prefers-reduced-motion: reduce) { .test.running .test-mark { animation: none; } }

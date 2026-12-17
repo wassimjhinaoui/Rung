@@ -48,6 +48,8 @@ export const fr: Dict = {
     inputs: 'Entrées',
     outputs: 'Sorties',
     groups: { input: 'Capteurs et boutons', output: 'Sorties', relay: 'Relais', timer: 'Temporisations', counter: 'Compteurs' },
+    again: 'Déjà vu dans un objectif précédent',
+    againNote: 'Les tests répétés vérifient que ce qui marchait marche toujours.',
     testOf: 'Test {n} sur {total}',
     failedOf: 'Échec au test {n} sur {total}',
     passedAll: 'Les {n} tests sont réussis',
@@ -140,6 +142,17 @@ export const fr: Dict = {
         pressed: { title: 'Trop d\'appuis', text: 'On appuie en pleine course, ou on garde le doigt dessus. Rien ne doit coincer ni casser.' },
         car: { title: 'Attention à la voiture', text: 'Ne jamais fermer la porte sur la voiture.' },
       },
+      tests: {
+        holdOpen: 'Maintenir la télécommande',
+        open: 'Un appui ouvre',
+        close: 'Un appui ferme',
+        roundTrip: 'Ouvrir puis fermer',
+        midOpen: 'Appui pendant l\'ouverture',
+        midClose: 'Appui pendant la fermeture',
+        held: 'Bouton maintenu',
+        carParked: 'Voiture garée dessous',
+        carPullsIn: 'La voiture entre',
+      },
       scenarios: {
         holdOpen: 'Porte fermée. Le propriétaire maintient le bouton jusqu\'à l\'ouverture complète.',
         open: 'Porte fermée. Le propriétaire appuie une fois.',
@@ -177,6 +190,14 @@ export const fr: Dict = {
         maint: { title: 'Plombier au travail', text: 'Tant que la maintenance est active, la pompe ne doit jamais tourner.' },
         alarm: { title: 'Prévenir la maison', text: 'Allumez l\'alarme quand l\'eau est basse et que la pompe est en maintenance.' },
       },
+      tests: {
+        showers: 'Douches du matin',
+        trickle: 'Petit filet',
+        plumber: 'Le plombier arrive',
+        plumberMidFill: 'Plombier en plein remplissage',
+        plumberAlarm: 'Bas pendant la maintenance',
+        showersAlarm: 'Pas de fausse alarme',
+      },
       scenarios: {
         showers: 'Les douches du matin vident le réservoir.',
         trickle: 'Un petit filet d\'eau. Réservoir à moitié plein.',
@@ -210,6 +231,13 @@ export const fr: Dict = {
         stop: { title: 'Arrêter les voitures', text: 'Vert par défaut. Quand on appuie sur le bouton : orange 2 secondes, puis rouge. Nouveau : les relais mémorisent, les tempos attendent.' },
         walk: { title: 'Laisser traverser', text: 'Pendant le rouge, allumez le bonhomme vert 5 secondes. Puis retour au vert.' },
         night: { title: 'Mode nuit', text: 'En mode nuit, tout est éteint sauf un orange clignotant.' },
+      },
+      tests: {
+        quiet: 'Rue calme',
+        stop: 'Bouton appuyé',
+        walk: 'Attendre et traverser',
+        impatient: 'Appuis impatients',
+        night: 'Nuit',
       },
       scenarios: {
         quiet: 'Rue calme. Personne ne veut traverser.',
@@ -247,6 +275,12 @@ export const fr: Dict = {
         run: { title: 'Marche et arrêt', text: 'Marche lance le tapis, Arrêt le stoppe immédiatement.' },
         count: { title: 'Trois par caisse', text: 'Arrêtez le tapis après exactement 3 cartons et allumez le voyant Plein. Nouveau : compteurs et fronts montants.' },
         next: { title: 'Caisse suivante', text: 'Quand l\'opérateur appuie sur Caisse suivante, recomptez depuis zéro et relancez le tapis. Il a tendance à rester appuyé.' },
+      },
+      tests: {
+        startStop: 'Marche, arrêt, marche',
+        three: 'Remplir une caisse',
+        earlyStop: 'Arrêt anticipé',
+        nextCrate: 'Caisse suivante',
       },
       scenarios: {
         startStop: 'Marche, arrêt, puis marche à nouveau.',

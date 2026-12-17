@@ -147,6 +147,8 @@ export const failKind = signal<string | null>(null);
 
 export interface Caption { label: string; text: string }
 export const caption = signal<Caption | null>(null);
+/** which test of the goal is playing, -1 when none */
+export const runIndex = signal(-1);
 
 export type ResultState =
   | { kind: 'fail'; fail: string; test: number; of: number; hintOpen: boolean; newDisaster: boolean }

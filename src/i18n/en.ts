@@ -46,6 +46,8 @@ export const en = {
     inputs: 'In',
     outputs: 'Out',
     groups: { input: 'Sensors and buttons', output: 'Outputs', relay: 'Relays', timer: 'Timers', counter: 'Counters' },
+    again: 'Again from an earlier goal',
+    againNote: 'Repeated tests check that what already worked still works.',
     testOf: 'Test {n} of {total}',
     failedOf: 'Test {n} of {total} failed',
     passedAll: 'All {n} tests passed',
@@ -138,6 +140,17 @@ export const en = {
         pressed: { title: 'Pressed too much', text: 'People press the remote mid-way, or hold it down. Nothing may jam or break.' },
         car: { title: 'Mind the car', text: 'Never close the door on the car.' },
       },
+      tests: {
+        holdOpen: 'Hold the remote',
+        open: 'One press opens',
+        close: 'One press closes',
+        roundTrip: 'Open, then close',
+        midOpen: 'Press while opening',
+        midClose: 'Press while closing',
+        held: 'Button held down',
+        carParked: 'Car parked below',
+        carPullsIn: 'Car pulls in',
+      },
       scenarios: {
         holdOpen: 'Door is closed. The owner holds the remote button until the door is open.',
         open: 'Door is closed. The owner presses the remote once.',
@@ -175,6 +188,14 @@ export const en = {
         maint: { title: 'Plumber at work', text: 'While the maintenance switch is on, the pump must never run.' },
         alarm: { title: 'Warn the house', text: 'Light the alarm while the tank is low and the pump is in maintenance.' },
       },
+      tests: {
+        showers: 'Morning showers',
+        trickle: 'Slow trickle',
+        plumber: 'Plumber arrives',
+        plumberMidFill: 'Plumber mid-fill',
+        plumberAlarm: 'Low during maintenance',
+        showersAlarm: 'No false alarm',
+      },
       scenarios: {
         showers: 'Morning showers drain the tank steadily.',
         trickle: 'A slow trickle. The tank is half full.',
@@ -208,6 +229,13 @@ export const en = {
         stop: { title: 'Stop the cars', text: 'Green by default. When the button is pressed: yellow for 2 seconds, then red. New: relays remember, timers wait.' },
         walk: { title: 'Let them walk', text: 'During red, light the walk sign for 5 seconds. Then back to green.' },
         night: { title: 'Night mode', text: 'With the night switch on, everything is dark except a blinking yellow.' },
+      },
+      tests: {
+        quiet: 'Quiet street',
+        stop: 'Button pressed',
+        walk: 'Wait and cross',
+        impatient: 'Impatient presses',
+        night: 'Night',
       },
       scenarios: {
         quiet: 'A quiet street. Nobody wants to cross.',
@@ -245,6 +273,12 @@ export const en = {
         run: { title: 'Start and stop', text: 'Start runs the belt, Stop halts it at once.' },
         count: { title: 'Three per crate', text: 'Stop the belt after exactly 3 boxes and light the Full lamp. New: counters and rising edges.' },
         next: { title: 'Next crate', text: 'When the worker presses Next crate, count again from zero and restart the belt. They tend to lean on the button.' },
+      },
+      tests: {
+        startStop: 'Start, stop, start',
+        three: 'Fill a crate',
+        earlyStop: 'Stop early',
+        nextCrate: 'Next crate',
       },
       scenarios: {
         startStop: 'Start, stop, start again.',
