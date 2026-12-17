@@ -124,8 +124,8 @@ export const en = {
         TOP: sig('Top switch', 'Top', 'the door is fully open', 'the door is not fully open'),
         BOT: sig('Bottom switch', 'Bottom', 'the door is fully closed', 'the door is not fully closed'),
         CAR: sig('Car eye', 'Car eye', 'something is under the door', 'nothing is under the door'),
-        UP: sig('Motor up', 'Motor ▲', 'the motor is lifting', 'the motor is not lifting'),
-        DOWN: sig('Motor down', 'Motor ▼', 'the motor is lowering', 'the motor is not lowering'),
+        UP: sig('Motor up', 'Up', 'the motor is lifting', 'the motor is not lifting'),
+        DOWN: sig('Motor down', 'Down', 'the motor is lowering', 'the motor is not lowering'),
       },
       goals: {
         open: { title: 'Open up', text: 'Press the remote: the door opens and stops at the top.' },

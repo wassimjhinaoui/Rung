@@ -48,7 +48,7 @@ const ICONS = { trophy: Award, unlock: Unlock, skull: Skull, link: Link2 };
 function Toasts() {
   return (
     <div class="toasts" aria-live="polite">
-      {toasts.value.map((x) => {
+      {toasts.value.slice(0, 1).map((x) => {
         const I = ICONS[x.icon];
         return (
           <div key={x.id} class={`toast ${x.icon}`}>

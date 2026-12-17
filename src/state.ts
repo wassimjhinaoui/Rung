@@ -136,10 +136,18 @@ export const driveResets = signal(0);
 export interface Toast { id: number; title: string; text: string; icon: 'trophy' | 'unlock' | 'skull' | 'link' }
 export const toasts = signal<Toast[]>([]);
 let toastId = 0;
+/** Toasts show one at a time, so on a phone they never stack over the goal. */
 export function toast(t: Omit<Toast, 'id'>) {
-  const id = ++toastId;
-  toasts.value = [...toasts.peek(), { ...t, id }];
-  setTimeout(() => { toasts.value = toasts.peek().filter((x) => x.id !== id); }, 3800);
+  toasts.value = [...toasts.peek(), { ...t, id: ++toastId }];
+  if (toasts.peek().length === 1) showNext();
+}
+function showNext() {
+  const first = toasts.peek()[0];
+  if (!first) return;
+  setTimeout(() => {
+    toasts.value = toasts.peek().filter((x) => x.id !== first.id);
+    showNext();
+  }, 2600);
 }
 
 /** a yes/no question in a small dialog */

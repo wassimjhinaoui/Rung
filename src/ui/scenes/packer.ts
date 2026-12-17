@@ -65,19 +65,19 @@ export function packerScene(host: HTMLElement, label: Label, aria: string): Scen
   el('text', { x: CHUTE_X + 30, y: CRATE_TOP - 9, class: 'tag' }, root).textContent = label('EYE');
 
   // control panel on the wall
-  const panel = el('g', { transform: 'translate(206 14)' }, root);
-  el('rect', { width: 100, height: 50, rx: 4, fill: '#f4f6f8', stroke: '#8794a6' }, panel);
+  const panel = el('g', { transform: 'translate(164 14)' }, root);
+  el('rect', { width: 146, height: 50, rx: 4, fill: '#f4f6f8', stroke: '#8794a6' }, panel);
   const btn = (x: number, id: string, cls: string) => {
     el('circle', { cx: x, cy: 18, r: 7, class: `pbtn ${cls}` }, panel);
     const lamp = el('circle', { cx: x, cy: 18, r: 7, class: 'pbtn-lit' }, panel);
-    el('text', { x, y: 40, 'text-anchor': 'middle', class: 'tag' }, panel).textContent = label(id);
+    el('text', { x, y: 40, 'text-anchor': 'middle', class: 'tag panel-tag' }, panel).textContent = label(id);
     return lamp;
   };
-  const startB = btn(16, 'START', 'g');
-  const stopB = btn(41, 'STOP', 'r');
-  const nextB = btn(66, 'NEXT', 'b');
-  const fullLamp = el('circle', { cx: 89, cy: 18, r: 5, class: 'lamp amber' }, panel);
-  el('text', { x: 89, y: 40, 'text-anchor': 'middle', class: 'tag' }, panel).textContent = label('FULL');
+  const startB = btn(20, 'START', 'g');
+  const stopB = btn(56, 'STOP', 'r');
+  const nextB = btn(92, 'NEXT', 'b');
+  const fullLamp = el('circle', { cx: 127, cy: 18, r: 5, class: 'lamp amber' }, panel);
+  el('text', { x: 127, y: 40, 'text-anchor': 'middle', class: 'tag panel-tag' }, panel).textContent = label('FULL');
 
   const pool: SVGGElement[] = [];
   const crate: SVGGElement[] = [];

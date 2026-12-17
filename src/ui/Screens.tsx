@@ -1,7 +1,7 @@
 // Menu, level map, manual and settings.
 import type { ComponentChildren } from 'preact';
 import {
-  BookOpen, Check, ChevronLeft, ChevronRight, Lock, Map as MapIcon, Settings as Cog, Skull, Trophy,
+  BookOpen, Check, CircleHelp, ChevronLeft, ChevronRight, Lock, Map as MapIcon, Settings as Cog, Skull, Trophy,
 } from 'lucide-preact';
 import { useState } from 'preact/hooks';
 import { ALL_BLOCKS, DISASTERS, LEVELS, levelIndex, levelTeaching, signalsFor, type BlockId, type LevelId } from '../sim/levels';
@@ -263,7 +263,7 @@ function Disasters() {
                 const got = have.has(`${l.id}:${code}`);
                 return (
                   <li key={code} class={got ? 'got' : ''}>
-                    {got ? <Skull size={16} /> : <span class="q">?</span>}
+                    {got ? <Skull size={16} /> : <CircleHelp size={16} class="q" aria-hidden="true" />}
                     <span>{got ? fails[code].headline : t('ui.notFound')}</span>
                   </li>
                 );

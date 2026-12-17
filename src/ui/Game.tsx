@@ -35,8 +35,9 @@ function GoalBar() {
   const goalText = (g.goals as Record<string, { title: string; text: string }>)[goal.value.id];
   return (
     <header class="goalbar">
-      <button class="icon-btn back" aria-label={t('ui.menu')} onClick={() => leaveGame('menu')}><ChevronLeft size={22} /></button>
-      <span class="level-name">{g.name}</span>
+      <button class="back" aria-label={`${t('ui.levels')}: ${g.name}`} onClick={() => leaveGame('levels')}>
+        <ChevronLeft size={20} /><span>{g.name}</span>
+      </button>
       <ol class="pips" aria-label={t('ui.levels')}>
         {lv.goals.map((gg, i) => {
           const gt = (g.goals as Record<string, { title: string }>)[gg.id];
@@ -156,8 +157,8 @@ function ResultPanel() {
     const f = (d.fails as Record<string, { headline: string; hint: string }>)[r.fail];
     return (
       <div class="result fail" role="dialog" aria-live="assertive">
-        <p class="result-meta">{t('ui.failedOf', { n: r.test + 1, total: r.of })}</p>
         <h2>{f.headline}</h2>
+        <p class="result-meta">{t('ui.failedOf', { n: r.test + 1, total: r.of })}</p>
         {r.newDisaster && <p class="chip"><Skull size={14} />{t('ui.newDisaster')}</p>}
         <details open={r.hintOpen}><summary>{t('ui.showHint')}</summary><p>{f.hint}</p></details>
         <div class="result-actions">
@@ -177,8 +178,8 @@ function ResultPanel() {
   const heading = r.lastGoal ? (r.lastLevel ? t('ui.gameDone') : t('ui.levelDone', { level: d.name })) : t('ui.goalDone', { goal: title });
   return (
     <div class="result pass" role="dialog" aria-live="assertive">
-      <p class="result-meta">{n === 1 ? t('ui.passedOne') : t('ui.passedAll', { n })}. {r.line}</p>
       <h2>{heading}</h2>
+      <p class="result-meta">{n === 1 ? t('ui.passedOne') : t('ui.passedAll', { n })}. {r.line}</p>
       <StarRow n={r.stars} big />
       <p>{tip}</p>
       <div class="result-actions">

@@ -126,8 +126,8 @@ export const fr: Dict = {
         TOP: sig('Fin de course haut', 'Haut', 'la porte est entièrement ouverte', 'la porte n\'est pas entièrement ouverte'),
         BOT: sig('Fin de course bas', 'Bas', 'la porte est entièrement fermée', 'la porte n\'est pas entièrement fermée'),
         CAR: sig('Cellule voiture', 'Cellule', 'quelque chose est sous la porte', 'rien n\'est sous la porte'),
-        UP: sig('Moteur montée', 'Moteur ▲', 'le moteur monte', 'le moteur ne monte pas'),
-        DOWN: sig('Moteur descente', 'Moteur ▼', 'le moteur descend', 'le moteur ne descend pas'),
+        UP: sig('Moteur montée', 'Montée', 'le moteur monte', 'le moteur ne monte pas'),
+        DOWN: sig('Moteur descente', 'Descente', 'le moteur descend', 'le moteur ne descend pas'),
       },
       goals: {
         open: { title: 'Ouvrir', text: 'Appui sur la télécommande : la porte s\'ouvre et s\'arrête en haut.' },

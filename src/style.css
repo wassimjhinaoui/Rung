@@ -21,14 +21,14 @@
   --contact: #2f6fdb;
   --contact-deep: #1f4f9e;
   --contact-tint: #e7effc;
-  --coil: #1e9e5a;
-  --coil-deep: #13703f;
+  --coil: #15804a;
+  --coil-deep: #0f5c33;
   --coil-tint: #e3f5eb;
   --timer: #7a4fd0;
   --timer-deep: #57359b;
   --timer-tint: #efe9fb;
   --counter: #e0a100;
-  --counter-deep: #9a6e00;
+  --counter-deep: #855f00;
   --counter-tint: #fdf4dc;
   --fault: #d7263d;
   --fault-tint: #fde8eb;
@@ -126,12 +126,18 @@ kbd {
   grid-area: goal;
   display: grid;
   grid-template-columns: auto 1fr auto;
-  grid-template-areas: 'back name pips' 'title title title' 'text text text';
+  grid-template-areas: 'back back pips' 'title title title' 'text text text';
   gap: 0 var(--s2);
   align-items: center;
 }
-.goalbar .back { grid-area: back; margin-left: calc(-1 * var(--s1)); }
-.level-name { grid-area: name; font: 700 14px var(--font-body); color: var(--muted); }
+/* the back control names the level it leaves, so the level needs no label of its own */
+.goalbar .back {
+  grid-area: back; justify-self: start; display: inline-flex; align-items: center; gap: 2px;
+  min-height: 44px; padding: 0 var(--s3) 0 var(--s1); margin-left: calc(-1 * var(--s1));
+  border: 0; border-radius: var(--r-ctl); background: none;
+  font: 700 15px var(--font-body); color: var(--ink-2);
+}
+@media (hover: hover) { .goalbar .back:hover { background: var(--ground-2); } }
 .pips { grid-area: pips; display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .pips button {
   width: 32px; height: 32px; border-radius: var(--r-pill); padding: 0;
@@ -276,7 +282,7 @@ kbd {
   box-shadow: var(--float);
   animation: rise .35s var(--ease-out);
 }
-.result h2 { margin: 0 0 var(--s1); font: 800 24px/1.15 var(--font-display); letter-spacing: -.01em; }
+.result h2 { margin: 0 0 var(--s2); font: 800 24px/1.15 var(--font-display); letter-spacing: -.01em; }
 .result .result-meta { display: flex; align-items: center; gap: var(--s2); margin: 0 0 var(--s3); font-size: 14px; font-weight: 700; }
 .result.fail .result-meta { color: var(--fault); }
 .result.pass .result-meta { color: var(--coil-deep); }
@@ -363,6 +369,13 @@ kbd {
 .toast.unlock svg { color: #7fd3a4; }
 .toast.link svg { color: #9cbcf2; }
 @keyframes drop { from { opacity: 0; transform: translateY(-14px); } }
+/* phones: a slim pop-up that clears the goal title */
+@media (max-width: 599px) {
+  .toast { width: auto; max-width: 100%; padding: var(--s2) var(--s3); gap: var(--s2); }
+  .toast span { display: none; }
+  .toast strong { font-size: 14px; }
+  .toast svg { width: 18px; height: 18px; }
+}
 .confirm-wrap { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: var(--s4); }
 .confirm-wrap .sheet-scrim { opacity: 1; }
 .confirm {
@@ -372,7 +385,13 @@ kbd {
 .confirm p { margin: 0 0 var(--s5); line-height: 1.5; font-size: 17px; }
 
 /* ========================================================= SCENES ======== */
-.scene .tag, .scene .remote-label, .scene .labels text { font: 700 7px var(--font-body); fill: #263850; }
+/* signal labels: big enough to read on a phone, with a white halo so they
+   stay legible on sky, brick or machinery alike */
+.scene .tag, .scene .remote-label, .scene .labels text {
+  font: 700 10px var(--font-body); fill: var(--ink);
+  stroke: #fff; stroke-width: 3px; stroke-linejoin: round; paint-order: stroke;
+}
+.scene .panel-tag { font-size: 9px; }
 .scene .lamp { fill: #b6c0ca; transition: fill .08s; }
 .scene .lamp.on { fill: #22c56e; filter: drop-shadow(0 0 2.5px #22c56e); }
 .scene .lamp.amber.on { fill: var(--counter); filter: drop-shadow(0 0 3px var(--counter)); }
@@ -562,6 +581,11 @@ kbd {
 }
 .tabs button.on { color: var(--ink); border-bottom-color: var(--current); }
 @media (hover: hover) { .tabs button:hover { color: var(--ink); } }
+/* phones: all four tabs fit on one line, nothing hidden off the edge */
+@media (max-width: 599px) {
+  .tabs { justify-content: space-between; gap: 0; overflow: visible; }
+  .tabs button { padding: 0 6px; font-size: 14px; }
+}
 
 .entries { list-style: none; margin: 0; padding: 0; }
 .entry { display: grid; grid-template-columns: 72px 1fr; gap: var(--s4); align-items: start; padding: var(--s4) 0; border-bottom: 1.5px solid var(--line); }
@@ -599,7 +623,7 @@ kbd {
 .disasters li { display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s3) 0; border-bottom: 1.5px solid var(--line); line-height: 1.45; color: var(--muted); }
 .disasters li.got { color: var(--ink); }
 .disasters li.got svg { color: var(--fault); flex: none; margin-top: 2px; }
-.disasters .q { width: 18px; flex: none; text-align: center; font: 800 16px var(--font-display); color: var(--wire); }
+.disasters .q { flex: none; margin-top: 2px; color: var(--wire); }
 
 .achievements { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--s2); }
 .achievements li { display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s3); border-radius: var(--r-ctl); border: 1.5px dashed var(--line); color: var(--muted); }
