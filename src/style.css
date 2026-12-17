@@ -835,3 +835,28 @@ kbd {
 /* long level names (French) stay on one line next to the goal dots */
 .goalbar .back { min-width: 0; max-width: 100%; }
 .goalbar .back span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* sump pumps */
+.stage-sump { background: #a88a68; }
+.scene .sky { fill: #bcd6e8; transition: fill .4s; }
+.scene.storm .sky { fill: #7d8fa0; }
+.scene .cloud { fill: #f2f5f7; transition: fill .4s; }
+.scene .cloud.dark { fill: #4e5d6c; }
+.scene .rain .drop { stroke: #2f8fd6; stroke-width: 1.6; stroke-linecap: round; opacity: .8; animation: rain .6s linear infinite; }
+.scene .rain .drop:nth-child(3n) { animation-delay: -.2s; } .scene .rain .drop:nth-child(3n+1) { animation-delay: -.4s; }
+.scene .rain .drop.heavy { opacity: 0; }
+.scene.storm .rain .drop.heavy { opacity: .85; }
+.scene.storm .rain .drop { animation-duration: .35s; }
+@keyframes rain { from { translate: 2px -8px; } to { translate: -3px 10px; } }
+.scene .water { fill: #4f97cf; opacity: .85; }
+.scene .inflow { fill: none; stroke: #4f97cf; stroke-width: 3; stroke-dasharray: 5 4; animation: flow .4s linear infinite; }
+.scene .inflow.heavy { stroke-width: 7; animation-duration: .2s; }
+.scene .pipeflow { fill: none; stroke: #8cc4ef; stroke-width: 3.5; stroke-dasharray: 6 6; opacity: 0; }
+.scene .pipeflow.on { opacity: 1; animation: flow .3s linear infinite; }
+.scene .pump.on { animation: shake .12s linear infinite; }
+.scene .pump.dead rect { fill: #8a2c24; }
+.scene .lamp.trip.on { fill: #ff4636; filter: drop-shadow(0 0 3px #ff4636); }
+.scene .tag.on-soil { fill: #fff; paint-order: stroke; stroke: #5e4a35; stroke-width: 3px; }
+.scene.failing[data-fail='flood'] .water, .scene.failing[data-fail='overwhelmed'] .water, .scene.failing[data-fail='deadPump'] .water { animation: shake .09s linear 8; }
+.scene.failing[data-fail='dryRun'] .pump, .scene.failing[data-fail='twoPumps'] .pump { animation: shake .06s linear 12; }
+@media (prefers-reduced-motion: reduce) { .scene .rain .drop, .scene .inflow, .scene .pump.on { animation: none; } }

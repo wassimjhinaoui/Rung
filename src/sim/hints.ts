@@ -38,6 +38,12 @@ export const FIXES: Record<string, Fix> = {
   'packer:noFull': { rungs: ['FULL = C1'], mark: ['C1'] },
   'packer:falseFull': { rungs: ['FULL = C1'], mark: ['C1'] },
 
+  'sump:flood': { rungs: ['S P1 = HI', 'R P1 = !LO'], mark: ['HI'] },
+  'sump:dryRun': { rungs: ['R P1 = !LO'], mark: ['!LO'] },
+  'sump:twoPumps': { rungs: ['S P1 = _ & !P2', 'S P2 = _ & !P1'], mark: ['!P2', '!P1'] },
+  'sump:sameOne': { rungs: ['S M1 = P1', 'R M1 = P2', 'S P1 = HI & !M1', 'S P2 = HI & M1'], mark: ['coil:set', 'coil:reset', '!M1', 'M1'] },
+  'sump:deadPump': { rungs: ['S P1 = (!M1 | F2) & _ & !F1', 'S P2 = (M1 | F1) & _ & !F2'], mark: ['F2', '!F1', 'F1', '!F2'] },
+  'sump:overwhelmed': { rungs: ['S P1 = HIHI & !F1', 'S P2 = HIHI & !F2'], mark: ['HIHI'] },
   'starter:unasked': { rungs: ['KM = (START | KM) & !STOP'], mark: ['START'] },
   'starter:noStart': { rungs: ['KM = (START | KM)', 'KY = KM'], mark: ['START', 'KM'] },
   'starter:noHold': { rungs: ['KM = (START | KM)'], mark: ['KM'] },

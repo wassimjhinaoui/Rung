@@ -128,5 +128,22 @@
       "overload": "The motor overheated and kept running. It smells of burnt varnish.",
       "autoRestart": "The relay reset and the fan started by itself. Someone was checking the blades."
     }
+  },
+  "sump": {
+    "name": "Sump pumps",
+    "goals": [
+      "Pump it down",
+      "Take turns",
+      "Standby",
+      "Storm"
+    ],
+    "fails": {
+      "flood": "The pit overflowed. The basement is a swimming pool.",
+      "dryRun": "A pump is running dry. It sounds like gravel.",
+      "twoPumps": "Both pumps started for an ordinary fill. Double the wear for nothing.",
+      "sameOne": "One pump did all the work. The other is rusting in place.",
+      "deadPump": "You kept asking a tripped pump. The pit overflowed.",
+      "overwhelmed": "One pump against a storm. The pit overflowed."
+    }
   }
 }

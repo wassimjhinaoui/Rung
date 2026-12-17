@@ -61,6 +61,13 @@ const REF: Record<LevelId, Program[]> = {
     prog('KM = (START | KM) & !STOP', 'TON T1 3 = KM', 'KY = KM & !T1', 'TON T2 0.5 = T1', 'KD = T2'),
     prog('KM = (START | KM) & !STOP & !OL', 'TON T1 3 = KM', 'KY = KM & !T1', 'TON T2 0.5 = T1', 'KD = T2'),
   ],
+  sump: [
+    prog('S P1 = HI', 'R P1 = !LO'),
+    prog('S M1 = P1', 'R M1 = P2', 'S P1 = HI & !M1 & !P2', 'S P2 = HI & M1 & !P1', 'R P1 = !LO', 'R P2 = !LO'),
+    prog('S M1 = P1', 'R M1 = P2', 'S P1 = (!M1 | F2) & HI & !F1 & !P2', 'S P2 = (M1 | F1) & HI & !F2 & !P1', 'R P1 = !LO', 'R P2 = !LO'),
+    prog('S M1 = P1', 'R M1 = P2', 'S P1 = (!M1 | F2) & HI & !F1 & !P2', 'S P2 = (M1 | F1) & HI & !F2 & !P1',
+      'S P1 = HIHI & !F1', 'S P2 = HIHI & !F2', 'R P1 = !LO', 'R P2 = !LO'),
+  ],
 };
 
 describe('ladder', () => {
@@ -185,6 +192,13 @@ describe('typical mistakes fail visibly', () => {
       'FILL = M1', 'MIX = M2', 'DRAIN = M3'), 'drainFill'));
   it('mixer: one batch is not three', () => has('mixer', 2, REF.mixer[1], 'stuck'));
 
+  it('sump: no pump floods', () => has('sump', 0, prog('P1 = '), 'flood'));
+  it('sump: a pump that never stops runs dry', () => has('sump', 0, prog('S P1 = HI'), 'dryRun'));
+  it('sump: one pump does all the work', () => has('sump', 1, REF.sump[0], 'sameOne'));
+  it('sump: alternating with no interlock starts both', () =>
+    has('sump', 1, prog('S M1 = P1', 'R M1 = P2', 'S P1 = HI & !M1', 'S P2 = HI & M1', 'R P1 = !LO', 'R P2 = !LO'), 'twoPumps'));
+  it('sump: asking a tripped pump floods the pit', () => has('sump', 2, REF.sump[1], 'deadPump'));
+  it('sump: one pump cannot keep up with a storm', () => has('sump', 3, REF.sump[2], 'overwhelmed'));
   it('starter: no seal-in stops when Start is let go', () => has('starter', 0, prog('KM = START', 'KY = KM'), 'noHold'));
   it('starter: no Stop contact', () => has('starter', 0, prog('KM = START | KM', 'KY = KM'), 'noStop'));
   it('starter: main contactor alone does not turn the motor', () => has('starter', 0, prog('KM = (START | KM) & !STOP'), 'noStar'));

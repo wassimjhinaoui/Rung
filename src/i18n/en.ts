@@ -432,6 +432,48 @@ export const en = {
         autoRestart: { headline: 'The relay reset and the fan started by itself. Someone was checking the blades.', hint: 'After a trip, only Start brings it back. Let the trip break the seal-in.' },
       },
     },
+    sump: {
+      name: 'Sump pumps',
+      drive: { STORM: 'Storm', F1: 'Trip pump 1', F2: 'Trip pump 2' },
+      blurb: 'Rain fills the pit. Two pumps empty it and take turns, so they wear evenly.',
+      signals: {
+        LO: sig('Low float', 'Low', 'there is water in the pit', 'the pit is nearly empty'),
+        HI: sig('High float', 'High', 'the pit needs pumping', 'the pit is not full yet'),
+        HIHI: sig('High-high float', 'High-high', 'the pit is about to overflow', 'the pit is not at the top'),
+        F1: sig('Pump 1 trip', 'Trip 1', 'pump 1 has tripped', 'pump 1 is healthy'),
+        F2: sig('Pump 2 trip', 'Trip 2', 'pump 2 has tripped', 'pump 2 is healthy'),
+        P1: sig('Pump 1', 'Pump 1', 'pump 1 is asked to run', 'pump 1 is off'),
+        P2: sig('Pump 2', 'Pump 2', 'pump 2 is asked to run', 'pump 2 is off'),
+      },
+      goals: {
+        pumpDown: { title: 'Pump it down', text: 'At the high float, start pump 1. Stop it when the low float drops.' },
+        turns: { title: 'Take turns', text: 'Each time the pit fills, use the other pump. Never both. A relay can remember which one ran last.' },
+        trip: { title: 'Standby', text: 'If a pump has tripped, the other one runs instead, even when it is not its turn.' },
+        storm: { title: 'Storm', text: 'In heavy rain one pump cannot keep up. At the high-high float, run both.' },
+      },
+      tests: {
+        pumpDown: 'Steady rain',
+        turns: 'Three fills',
+        trip1: 'Pump 1 tripped',
+        trip2: 'Pump 2 trips',
+        storm: 'Storm',
+      },
+      scenarios: {
+        pumpDown: 'Steady rain. The pit fills every few seconds.',
+        turns: 'Steady rain, three fills.',
+        trip1: 'Pump 1 is tripped the whole time.',
+        trip2: 'Pump 2 trips at 5 s and stays tripped.',
+        storm: 'A storm from 3 s to 10 s: three times the rain.',
+      },
+      fails: {
+        flood: { headline: 'The pit overflowed. The basement is a swimming pool.', hint: 'The high float starts a pump; the low float stops it.' },
+        dryRun: { headline: 'A pump is running dry. It sounds like gravel.', hint: 'Stop the pump when the low float drops.' },
+        twoPumps: { headline: 'Both pumps started for an ordinary fill. Double the wear for nothing.', hint: 'Each pump only starts if the other is off.' },
+        sameOne: { headline: 'One pump did all the work. The other is rusting in place.', hint: 'A relay remembers which pump ran last. Start the other one.' },
+        deadPump: { headline: 'You kept asking a tripped pump. The pit overflowed.', hint: 'Never start a tripped pump. If the other has tripped, run this one whatever the turn.' },
+        overwhelmed: { headline: 'One pump against a storm. The pit overflowed.', hint: 'At the high-high float, start both pumps.' },
+      },
+    },
   },
 
   blocks: {

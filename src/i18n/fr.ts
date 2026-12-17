@@ -434,6 +434,48 @@ export const fr: Dict = {
         autoRestart: { headline: 'Le relais s\'est réarmé et le ventilateur est reparti tout seul. Quelqu\'un vérifiait les pales.', hint: 'Après un déclenchement, seul Marche relance. Le déclenchement doit casser l\'auto-maintien.' },
       },
     },
+    sump: {
+      name: 'Poste de relevage',
+      drive: { STORM: 'Orage', F1: 'Défaut pompe 1', F2: 'Défaut pompe 2' },
+      blurb: 'La pluie remplit la fosse. Deux pompes la vident, chacune son tour, pour s\'user pareil.',
+      signals: {
+        LO: sig('Flotteur bas', 'Bas', 'il y a de l\'eau dans la fosse', 'la fosse est presque vide'),
+        HI: sig('Flotteur haut', 'Haut', 'il faut pomper', 'la fosse n\'est pas encore pleine'),
+        HIHI: sig('Flotteur très haut', 'Très haut', 'la fosse va déborder', 'la fosse n\'est pas au bord'),
+        F1: sig('Défaut pompe 1', 'Défaut 1', 'la pompe 1 a disjoncté', 'la pompe 1 est en état'),
+        F2: sig('Défaut pompe 2', 'Défaut 2', 'la pompe 2 a disjoncté', 'la pompe 2 est en état'),
+        P1: sig('Pompe 1', 'Pompe 1', 'la pompe 1 est commandée', 'la pompe 1 est arrêtée'),
+        P2: sig('Pompe 2', 'Pompe 2', 'la pompe 2 est commandée', 'la pompe 2 est arrêtée'),
+      },
+      goals: {
+        pumpDown: { title: 'Vider la fosse', text: 'Au flotteur haut, démarrer la pompe 1. L\'arrêter quand le flotteur bas retombe.' },
+        turns: { title: 'Chacune son tour', text: 'À chaque remplissage, utiliser l\'autre pompe. Jamais les deux. Un relais peut retenir laquelle a tourné en dernier.' },
+        trip: { title: 'Secours', text: 'Si une pompe a disjoncté, l\'autre tourne à sa place, même si ce n\'est pas son tour.' },
+        storm: { title: 'Orage', text: 'Sous une grosse pluie, une pompe ne suffit pas. Au flotteur très haut, faire tourner les deux.' },
+      },
+      tests: {
+        pumpDown: 'Pluie régulière',
+        turns: 'Trois remplissages',
+        trip1: 'Pompe 1 en défaut',
+        trip2: 'La pompe 2 disjoncte',
+        storm: 'Orage',
+      },
+      scenarios: {
+        pumpDown: 'Pluie régulière. La fosse se remplit toutes les quelques secondes.',
+        turns: 'Pluie régulière, trois remplissages.',
+        trip1: 'La pompe 1 est en défaut tout le temps.',
+        trip2: 'La pompe 2 disjoncte à 5 s et reste en défaut.',
+        storm: 'Un orage de 3 s à 10 s : trois fois plus de pluie.',
+      },
+      fails: {
+        flood: { headline: 'La fosse a débordé. La cave est une piscine.', hint: 'Le flotteur haut démarre une pompe ; le flotteur bas l\'arrête.' },
+        dryRun: { headline: 'Une pompe tourne à sec. On dirait du gravier.', hint: 'Arrêter la pompe quand le flotteur bas retombe.' },
+        twoPumps: { headline: 'Les deux pompes ont démarré pour un remplissage normal. Deux fois l\'usure pour rien.', hint: 'Chaque pompe ne démarre que si l\'autre est arrêtée.' },
+        sameOne: { headline: 'Une seule pompe a tout fait. L\'autre rouille sur place.', hint: 'Un relais retient la dernière pompe qui a tourné. Démarrer l\'autre.' },
+        deadPump: { headline: 'Vous avez insisté sur une pompe en défaut. La fosse a débordé.', hint: 'Ne jamais démarrer une pompe en défaut. Si l\'autre a disjoncté, celle-ci tourne, quel que soit le tour.' },
+        overwhelmed: { headline: 'Une pompe contre un orage. La fosse a débordé.', hint: 'Au flotteur très haut, démarrer les deux pompes.' },
+      },
+    },
   },
 
   blocks: {
