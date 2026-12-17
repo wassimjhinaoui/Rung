@@ -288,3 +288,12 @@ describe('structured text', () => {
     expect(st).toContain('IF HI THEN PUMP := FALSE; END_IF;');
   });
 });
+
+describe('new-block chips', () => {
+  it('every block a level teaches is introduced by one of its goals', () => {
+    for (const l of LEVELS) {
+      const shown = new Set(l.goals.flatMap((g) => g.introduces ?? []));
+      for (const b of l.teaches) if (b !== 'contact' && b !== 'coil') expect(shown, `${l.id}: ${b}`).toContain(b);
+    }
+  });
+});

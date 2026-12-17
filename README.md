@@ -50,6 +50,7 @@ npm run build    # static site in dist/, deployable to any static host
 
 1. `src/sim/<machine>.ts`: the machine (inputs, outputs, physics, failure codes) and its scenarios.
 2. `src/sim/levels.ts`: add the id to `LevelId`, the level to `LEVELS`, its codes to `DISASTERS`.
+   A goal that first needs a block lists it in `introduces`, which shows a "New for this goal" chip.
 3. `src/sim/sim.test.ts`: a reference ladder per goal (its contact count is the par) and the
    typical mistakes that must fail with the right code.
 4. `src/sim/hints.ts`: a fix diagram for every failure code.
