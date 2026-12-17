@@ -4,7 +4,7 @@
 // so we can tell a returning player from a new one. Players can turn it off
 // in Settings; with no collector address configured nothing is ever sent.
 import { effect } from '@preact/signals';
-import { save, screen } from './state';
+import { save, screen, updateSave } from './state';
 import { lang } from './i18n';
 
 const URL = import.meta.env.VITE_STATS_URL as string | undefined;
@@ -60,6 +60,12 @@ export function flush() {
 
 /** call once at startup */
 export function startStats() {
+  // ?nostats turns stats off in this browser for good: for the maker's own
+  // devices and demos, so they do not count as players
+  if (new URLSearchParams(location.search).has('nostats')) {
+    updateSave((x) => { x.settings.stats = false; });
+    history.replaceState(null, '', location.pathname + location.hash);
+  }
   if (!URL) return;
   const s = save.peek();
   let first = Number(localStorage.getItem(FIRST_KEY));

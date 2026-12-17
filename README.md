@@ -15,6 +15,7 @@ everything together:
 8. Sump pumps: duty and standby pumps that take turns, cover a trip, and both run in a storm.
 
 Live at https://wassimjhinaoui.github.io/Rung/. Every push to `main` deploys there.
+Open it once with `?nostats` on your own devices so you are not counted as a player.
 
 There is a menu, a level map, a manual (blocks, machines, a collection of every
 failure you have caused, achievements), settings (English or French, sound,
