@@ -106,5 +106,27 @@
       "stuck": "The batch never finished.",
       "extraBatch": "One batch too many."
     }
+  },
+  "starter": {
+    "name": "Star-delta starter",
+    "goals": [
+      "Start in star",
+      "Switch to delta",
+      "Mind the gap",
+      "Overload"
+    ],
+    "fails": {
+      "unasked": "The fan started before anyone pressed Start.",
+      "noStart": "Start was pressed. Nothing happened.",
+      "noHold": "The fan stopped as soon as Start was let go.",
+      "noStar": "Power is on, but the motor is not connected.",
+      "noStop": "Stop was pressed. The fan kept spinning.",
+      "short": "BANG. Star and delta closed together and shorted the supply.",
+      "gapShort": "BANG. Star was still letting go when delta closed.",
+      "jolt": "Delta at low speed. The current spike tripped the breaker.",
+      "stuckStar": "Still in star. The fan never got to full power.",
+      "overload": "The motor overheated and kept running. It smells of burnt varnish.",
+      "autoRestart": "The relay reset and the fan started by itself. Someone was checking the blades."
+    }
   }
 }

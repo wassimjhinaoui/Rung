@@ -799,9 +799,11 @@ kbd {
 }
 .result .empty-note { margin: var(--s2) 0 0; padding: var(--s2) var(--s3); border-radius: var(--r-ctl); background: var(--current-tint); border: 1.5px solid #f6c3a3; font-size: 15px; line-height: 1.4; }
 
-/* phones: test-drive buttons sit in a row under the machine instead of
-   covering a third of it (the crossing's lights were hidden behind them) */
-@media (max-width: 599px) {
+/* test-drive buttons sit in a row under the machine instead of covering a
+   third of it (the crossing's lights, the starter's contactors) */
+@media all {
+  .stage { flex-direction: column; }
+  .stage > .scene-host, .stage > .drive-controls { width: 100%; align-self: stretch; }
   .drive-controls {
     position: static; width: auto; flex-direction: row; flex-wrap: wrap;
     padding: var(--s2); background: var(--board); border-top: 1.5px solid var(--line);
@@ -809,3 +811,23 @@ kbd {
   .drive-controls .btn { flex: 1 1 0; width: auto; min-width: 96px; justify-content: center; }
   [data-mode='drive'] .caption { left: var(--s2); bottom: auto; top: var(--s2); }
 }
+
+/* star-delta starter */
+.stage-starter { background: #d6dfdb; }
+.scene .contactor .bar { fill: #6b7573; transform: translateY(0); transition: transform .06s, fill .06s; }
+.scene .contactor.on .bar { fill: #22c56e; transform: translateY(6px); }
+.scene .contactor.on .lamp { fill: #22c56e; filter: drop-shadow(0 0 2.5px #22c56e); }
+.scene .contactor.moving .lamp { fill: var(--counter); }
+.scene .olrelay .flag { fill: #4a5452; }
+.scene .olrelay.on .flag { fill: #ff4636; filter: drop-shadow(0 0 3px #ff4636); }
+.scene .wiring { fill: #fff; font: 800 11px var(--font-display); }
+.scene .gauge { fill: #f2a516; }
+.scene .gauge.full { fill: #22c56e; }
+.scene .bigmotor.on { animation: shake .1s linear infinite; }
+.scene .smoke { opacity: 0; }
+.scene.failing[data-fail='overload'] .smoke { animation: smoke 1.6s ease-out; }
+@keyframes smoke { 0% { opacity: 0; transform: translateY(6px); } 30% { opacity: .85; } 100% { opacity: 0; transform: translateY(-14px); } }
+.scene .arc { fill: none; stroke: #ffd23f; stroke-width: 3; stroke-linejoin: round; opacity: 0; filter: drop-shadow(0 0 4px #ffb300); }
+.scene .arc.on, .scene.failing[data-fail='short'] .arc, .scene.failing[data-fail='gapShort'] .arc { opacity: 1; }
+.scene.failing[data-fail='short'] .contactor, .scene.failing[data-fail='gapShort'] .contactor, .scene.failing[data-fail='jolt'] .contactor { animation: shake .07s linear 10; }
+@media (prefers-reduced-motion: reduce) { .scene .bigmotor.on { animation: none; } }

@@ -7,8 +7,9 @@ import { crossing, CROSS_SCENARIOS as C } from './crossing';
 import { packer, PACK_SCENARIOS as P } from './packer';
 import { carwash, WASH_SCENARIOS as W } from './carwash';
 import { mixer, MIX_SCENARIOS as X } from './mixer';
+import { starter, STAR_SCENARIOS as Y } from './starter';
 
-export type LevelId = 'garage' | 'tank' | 'crossing' | 'packer' | 'carwash' | 'mixer';
+export type LevelId = 'garage' | 'tank' | 'crossing' | 'packer' | 'carwash' | 'mixer' | 'starter';
 export type BlockId = 'contact' | 'nc' | 'coil' | 'branch' | 'latch' | 'relay' | 'timer' | 'rise' | 'counter' | 'offdelay';
 
 export interface Goal {
@@ -108,6 +109,19 @@ export const LEVELS: Level[] = [
       { id: 'three', scenarios: [X.three], par: 16 },
     ],
   },
+  {
+    id: 'starter',
+    machine: starter,
+    teaches: [],
+    relays: ['M1', 'M2'], timers: ['T1', 'T2', 'T3'], counters: [],
+    start: [out('KM'), out('KY'), out('KD')],
+    goals: [
+      { id: 'run', scenarios: [Y.start, Y.startStop], par: 4 },
+      { id: 'delta', scenarios: [Y.full, Y.fullStop], par: 7 },
+      { id: 'gap', scenarios: [Y.gap, Y.gapStop], par: 8 },
+      { id: 'trip', scenarios: [Y.trip, Y.gapStop], par: 9 },
+    ],
+  },
 ];
 
 export const levelById = (id: LevelId) => LEVELS.find((l) => l.id === id)!;
@@ -162,6 +176,7 @@ export const DISASTERS: Record<LevelId, string[]> = {
   crossing: ['dark', 'twoLights', 'noYellow', 'notRed', 'walkOnGreen', 'pedHit', 'gaveUp', 'jam', 'nightWrong', 'noBlink'],
   packer: ['beltIdle', 'stopIgnored', 'overflow', 'halfEmpty', 'noFull', 'falseFull'],
   mixer: ['unasked', 'overflow', 'notFull', 'unmixed', 'dryRun', 'drainFill', 'stuck', 'extraBatch'],
+  starter: ['unasked', 'noStart', 'noHold', 'noStar', 'noStop', 'short', 'gapShort', 'jolt', 'stuckStar', 'overload', 'autoRestart'],
   carwash: ['noSoap', 'soapLong', 'noRinse', 'rinseLong', 'wet', 'dryLong', 'emptyBay', 'flicker'],
 };
 

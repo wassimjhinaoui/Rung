@@ -55,6 +55,12 @@ const REF: Record<LevelId, Program[]> = {
     prog('CTU C1 3 = M3', 'R C1 = START', 'S M1 = (START | M3 & !C1) & !LO', 'S M2 = M1 & HI', 'R M1 = M2', 'TON T1 3 = M2',
       'S M3 = T1', 'R M2 = M3', 'R M3 = !LO', 'FILL = M1', 'MIX = M2', 'DRAIN = M3'),
   ],
+  starter: [
+    prog('KM = (START | KM) & !STOP', 'KY = KM'),
+    prog('KM = (START | KM) & !STOP', 'TON T1 3 = KM', 'KY = KM & !T1', 'KD = T1'),
+    prog('KM = (START | KM) & !STOP', 'TON T1 3 = KM', 'KY = KM & !T1', 'TON T2 0.5 = T1', 'KD = T2'),
+    prog('KM = (START | KM) & !STOP & !OL', 'TON T1 3 = KM', 'KY = KM & !T1', 'TON T2 0.5 = T1', 'KD = T2'),
+  ],
 };
 
 describe('ladder', () => {
@@ -178,6 +184,22 @@ describe('typical mistakes fail visibly', () => {
     has('mixer', 1, prog('S M1 = START', 'S M2 = M1 & HI', 'R M1 = M2', 'TON T1 3 = M2', 'S M3 = T1', 'R M2 = M3', 'R M3 = !LO',
       'FILL = M1', 'MIX = M2', 'DRAIN = M3'), 'drainFill'));
   it('mixer: one batch is not three', () => has('mixer', 2, REF.mixer[1], 'stuck'));
+
+  it('starter: no seal-in stops when Start is let go', () => has('starter', 0, prog('KM = START', 'KY = KM'), 'noHold'));
+  it('starter: no Stop contact', () => has('starter', 0, prog('KM = START | KM', 'KY = KM'), 'noStop'));
+  it('starter: main contactor alone does not turn the motor', () => has('starter', 0, prog('KM = (START | KM) & !STOP'), 'noStar'));
+  it('starter: star forever never reaches full power', () => has('starter', 1, REF.starter[0], 'stuckStar'));
+  it('starter: star left on with delta shorts the supply', () =>
+    has('starter', 1, prog('KM = (START | KM) & !STOP', 'TON T1 3 = KM', 'KY = KM', 'KD = T1'), 'short'));
+  it('starter: delta straight away jolts', () => has('starter', 1, prog('KM = (START | KM) & !STOP', 'KD = KM'), 'jolt'));
+  it('starter: delta too soon jolts', () =>
+    has('starter', 1, prog('KM = (START | KM) & !STOP', 'TON T1 1 = KM', 'KY = KM & !T1', 'KD = T1'), 'jolt'));
+  it('starter: slow contactors short a changeover with no pause', () => has('starter', 2, REF.starter[1], 'gapShort'));
+  it('starter: a long pause lets the motor slow down too much', () =>
+    has('starter', 2, prog('KM = (START | KM) & !STOP', 'TON T1 3 = KM', 'KY = KM & !T1', 'TON T2 2 = T1', 'KD = T2'), 'jolt'));
+  it('starter: ignoring the overload burns the motor', () => has('starter', 3, REF.starter[2], 'overload'));
+  it('starter: a run relay that ignores the trip restarts by itself', () =>
+    has('starter', 3, prog('S M1 = START', 'R M1 = STOP', 'KM = M1 & !OL', 'TON T1 3 = KM', 'KY = KM & !T1', 'TON T2 0.5 = T1', 'KD = T2'), 'autoRestart'));
 
   it('carwash: an off-delay can also run the blower', () => expect(fails('carwash', 1, prog(
     'S M1 = BTN', 'TON T1 3 = M1', 'SOAP = M1 & !T1', 'TON T2 3 = T1', 'RINSE = T1 & !T2', 'R M1 = T2',
