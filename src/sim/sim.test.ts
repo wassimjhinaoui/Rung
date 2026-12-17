@@ -48,6 +48,13 @@ const REF: Record<LevelId, Program[]> = {
     prog('TOF T4 0.5 = CAR', 'S M1 = BTN & CAR', 'TON T1 3 = M1', 'SOAP = M1 & !T1', 'TON T2 3 = T1', 'RINSE = T1 & !T2',
       'TON T3 4 = T2', 'DRY = T2 & !T3', 'R M1 = (T3 | !T4)'),
   ],
+  mixer: [
+    prog('FILL = (START | FILL) & !HI'),
+    prog('S M1 = START & !LO', 'S M2 = M1 & HI', 'R M1 = M2', 'TON T1 3 = M2', 'S M3 = T1', 'R M2 = M3', 'R M3 = !LO',
+      'FILL = M1', 'MIX = M2', 'DRAIN = M3'),
+    prog('CTU C1 3 = M3', 'R C1 = START', 'S M1 = (START | M3 & !C1) & !LO', 'S M2 = M1 & HI', 'R M1 = M2', 'TON T1 3 = M2',
+      'S M3 = T1', 'R M2 = M3', 'R M3 = !LO', 'FILL = M1', 'MIX = M2', 'DRAIN = M3'),
+  ],
 };
 
 describe('ladder', () => {
@@ -163,6 +170,15 @@ describe('typical mistakes fail visibly', () => {
   it('carwash: no blower leaves it wet', () => has('carwash', 1, REF.carwash[0], 'wet'));
   it('carwash: no car check sprays an empty bay', () => has('carwash', 2, REF.carwash[1], 'emptyBay'));
   it('carwash: raw eye aborts the wash on a splash', () => has('carwash', 3, REF.carwash[2], 'flicker'));
+  it('mixer: filling without a stop overflows', () => has('mixer', 0, prog('FILL = START | FILL'), 'overflow'));
+  it('mixer: nothing pressed, nothing filled', () => has('mixer', 0, prog('FILL = '), 'notFull'));
+  it('mixer: draining straight away skips the mix', () =>
+    has('mixer', 1, prog('S M1 = START', 'R M1 = HI', 'FILL = M1 & !HI', 'S M3 = HI', 'R M3 = !LO', 'DRAIN = M3'), 'unmixed'));
+  it('mixer: a second press fills into the open drain', () =>
+    has('mixer', 1, prog('S M1 = START', 'S M2 = M1 & HI', 'R M1 = M2', 'TON T1 3 = M2', 'S M3 = T1', 'R M2 = M3', 'R M3 = !LO',
+      'FILL = M1', 'MIX = M2', 'DRAIN = M3'), 'drainFill'));
+  it('mixer: one batch is not three', () => has('mixer', 2, REF.mixer[1], 'stuck'));
+
   it('carwash: an off-delay can also run the blower', () => expect(fails('carwash', 1, prog(
     'S M1 = BTN', 'TON T1 3 = M1', 'SOAP = M1 & !T1', 'TON T2 3 = T1', 'RINSE = T1 & !T2', 'R M1 = T2',
     'TOF T3 4 = RINSE', 'DRY = T3 & !RINSE'))).toEqual([null]));

@@ -148,10 +148,12 @@ export function Levels() {
                       </span>
                     </span>
                   )}
-                  <span class="chips">
-                    <small>{t('ui.newBlocks')}:</small>
-                    {l.teaches.map((b) => <span key={b} class={`chip k-${blockKind(b)}`}>{open ? dict.value.blocks[b].name : '???'}</span>)}
-                  </span>
+                  {l.teaches.length ? (
+                    <span class="chips">
+                      <small>{t('ui.newBlocks')}:</small>
+                      {l.teaches.map((b) => <span key={b} class={`chip k-${blockKind(b)}`}>{open ? dict.value.blocks[b].name : '???'}</span>)}
+                    </span>
+                  ) : <span class="chips"><small>{t('ui.allBlocks')}</small></span>}
                 </span>
               </button>
             </li>

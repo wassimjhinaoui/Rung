@@ -38,6 +38,15 @@ export const FIXES: Record<string, Fix> = {
   'packer:noFull': { rungs: ['FULL = C1'], mark: ['C1'] },
   'packer:falseFull': { rungs: ['FULL = C1'], mark: ['C1'] },
 
+  'mixer:unasked': { rungs: ['S M1 = START', 'FILL = M1'], mark: ['START'] },
+  'mixer:overflow': { rungs: ['S M1 = START', 'R M1 = HI'], mark: ['coil:reset', 'HI'] },
+  'mixer:notFull': { rungs: ['S M1 = START', 'R M1 = HI', 'FILL = M1'], mark: ['coil:set', 'coil:out'] },
+  'mixer:unmixed': { rungs: ['S M2 = M1 & HI', 'TON T1 3 = M2', 'S M3 = T1'], mark: ['coil:set', 'coil:ton', 'T1'] },
+  'mixer:dryRun': { rungs: ['S M2 = M1 & HI', 'R M2 = M3'], mark: ['HI', 'coil:reset'] },
+  'mixer:drainFill': { rungs: ['S M1 = START & !LO'], mark: ['!LO'] },
+  'mixer:stuck': { rungs: ['S M3 = T1', 'R M3 = !LO', 'DRAIN = M3'], mark: ['T1', '!LO'] },
+  'mixer:extraBatch': { rungs: ['CTU C1 3 = M3', 'S M1 = (_ | M3 & !C1) & !LO'], mark: ['coil:ctu', '!C1'] },
+
   'carwash:noSoap': { rungs: ['S M1 = BTN', 'TON T1 3 = M1', 'SOAP = M1 & !T1'], mark: ['coil:set', 'coil:ton', '!T1'] },
   'carwash:soapLong': { rungs: ['SOAP = M1 & !T1'], mark: ['!T1'] },
   'carwash:noRinse': { rungs: ['TON T2 3 = T1', 'RINSE = T1 & !T2'], mark: ['coil:ton', 'T1', '!T2'] },

@@ -5,7 +5,7 @@ import { countContacts, newPlc, scan } from './sim/ladder';
 import { DT, runScenario, type Frame, type Result } from './sim/machine';
 import { DISASTERS, LEVELS, levelIndex, signalsFor, stars, type LevelId } from './sim/levels';
 import {
-  caption, runIndex, driveInput, driveResets, failKind, frame, freshLevel, goal, level, levelSave, live, mode, result, save,
+  caption, rememberLadder, runIndex, driveInput, driveResets, failKind, frame, freshLevel, goal, level, levelSave, live, mode, result, save,
   screen, toast, updateLevel, updateSave, type Live,
 } from './state';
 import { dict, t } from './i18n';
@@ -236,7 +236,7 @@ export function openLevel(id: LevelId) {
   resetScene();
   goalOpened(id, save.peek().levels[id].goal);
   if (first && levelIndex(id) > 0) {
-    const blocks = LEVELS[levelIndex(id)].teaches.map((b) => dict.peek().blocks[b].name).join(', ');
+    const blocks = LEVELS[levelIndex(id)].teaches.map((b) => dict.peek().blocks[b].name).join(', ') || t('ui.allBlocks');
     toast({ title: t('ui.unlocked'), text: blocks, icon: 'unlock' });
     sfx('unlock');
   }
@@ -256,6 +256,7 @@ export function leaveGame(to: 'menu' | 'levels' | 'manual' = 'menu') {
 
 export function clearLadder() {
   const id = save.peek().current;
+  rememberLadder();
   updateLevel((x) => { x.program = freshLevel(id).program; });
 }
 

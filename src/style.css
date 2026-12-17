@@ -199,6 +199,7 @@ kbd {
 .readout .par { color: var(--muted); font-weight: 400; margin-left: var(--s2); }
 .head-tools { display: flex; }
 .head-tools .icon-btn { width: 40px; height: 40px; }
+.head-tools .icon-btn:disabled { opacity: .3; cursor: default; }
 .screen {
   flex: 1; min-height: 0; overflow: auto;
   padding: var(--s3) 6px var(--s5);
@@ -765,3 +766,17 @@ kbd {
 .scene.failing[data-fail='flicker'] .eye { animation: blinkled .15s steps(1) 6; }
 .scene.failing[data-fail='emptyBay'] .spray path, .scene.failing[data-fail='dryLong'] .air path { animation-duration: .15s; }
 .scene.failing[data-fail='noRinse'] .foam, .scene.failing[data-fail='soapLong'] .foam { animation: shake .09s linear 8; }
+
+/* paint mixer */
+.stage-mixer { background: #e2e0eb; }
+.scene .valve { fill: #6d6b7c; transition: fill .1s; }
+.scene .fill.on .valve, .scene .valve.on { fill: #22c56e; }
+.scene .stream { fill: none; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 6 4; opacity: 0; }
+.scene .fill.on .stream, .scene .stream.on { opacity: .95; animation: flow .3s linear infinite; }
+.scene .paddle { transform-box: fill-box; transform-origin: center; }
+.scene .paddle.on { animation: paddle .35s linear infinite; }
+.scene .motor.on { animation: shake .12s linear infinite; }
+@keyframes paddle { 50% { scale: -1 1; } }
+.scene.failing[data-fail='overflow'] .fill, .scene.failing[data-fail='drainFill'] .stream { animation: shake .09s linear 8; }
+.scene.failing[data-fail='dryRun'] .motor { animation: shake .06s linear 12; }
+@media (prefers-reduced-motion: reduce) { .scene .paddle.on, .scene .motor.on { animation: none; } }

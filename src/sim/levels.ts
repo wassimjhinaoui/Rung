@@ -6,8 +6,9 @@ import { tank, TANK_SCENARIOS as T } from './tank';
 import { crossing, CROSS_SCENARIOS as C } from './crossing';
 import { packer, PACK_SCENARIOS as P } from './packer';
 import { carwash, WASH_SCENARIOS as W } from './carwash';
+import { mixer, MIX_SCENARIOS as X } from './mixer';
 
-export type LevelId = 'garage' | 'tank' | 'crossing' | 'packer' | 'carwash';
+export type LevelId = 'garage' | 'tank' | 'crossing' | 'packer' | 'carwash' | 'mixer';
 export type BlockId = 'contact' | 'nc' | 'coil' | 'branch' | 'latch' | 'relay' | 'timer' | 'rise' | 'counter' | 'offdelay';
 
 export interface Goal {
@@ -95,6 +96,18 @@ export const LEVELS: Level[] = [
       { id: 'splash', scenarios: [W.noCar, W.driveOff, W.splash], par: 14 },
     ],
   },
+  {
+    id: 'mixer',
+    machine: mixer,
+    teaches: [],
+    relays: ['M1', 'M2', 'M3', 'M4'], timers: ['T1', 'T2'], counters: ['C1'],
+    start: [out('FILL'), out('MIX'), out('DRAIN')],
+    goals: [
+      { id: 'fill', scenarios: [X.fill], par: 3 },
+      { id: 'batch', scenarios: [X.batch, X.impatient], par: 12 },
+      { id: 'three', scenarios: [X.three], par: 16 },
+    ],
+  },
 ];
 
 export const levelById = (id: LevelId) => LEVELS.find((l) => l.id === id)!;
@@ -148,6 +161,7 @@ export const DISASTERS: Record<LevelId, string[]> = {
   tank: ['dry', 'chatter', 'overflow', 'maintRun', 'noAlarm', 'falseAlarm'],
   crossing: ['dark', 'twoLights', 'noYellow', 'notRed', 'walkOnGreen', 'pedHit', 'gaveUp', 'jam', 'nightWrong', 'noBlink'],
   packer: ['beltIdle', 'stopIgnored', 'overflow', 'halfEmpty', 'noFull', 'falseFull'],
+  mixer: ['unasked', 'overflow', 'notFull', 'unmixed', 'dryRun', 'drainFill', 'stuck', 'extraBatch'],
   carwash: ['noSoap', 'soapLong', 'noRinse', 'rinseLong', 'wet', 'dryLong', 'emptyBay', 'flicker'],
 };
 

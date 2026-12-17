@@ -88,5 +88,23 @@
       "emptyBay": "Spraying an empty bay. That is a lot of water for nobody.",
       "flicker": "The eye blinked under the spray and the wash stopped. The car is still there."
     }
+  },
+  "mixer": {
+    "name": "Paint mixer",
+    "goals": [
+      "Fill it",
+      "One batch",
+      "Three batches"
+    ],
+    "fails": {
+      "unasked": "Paint started pouring before anyone pressed Start.",
+      "overflow": "Paint over the rim and all over the floor.",
+      "notFull": "The tank is not full.",
+      "unmixed": "Yellow and blue stripes in the can. Nobody stirred.",
+      "dryRun": "The mixer is churning an empty tank.",
+      "drainFill": "Filling with the drain open. Paint straight down the drain.",
+      "stuck": "The batch never finished.",
+      "extraBatch": "One batch too many."
+    }
   }
 }
