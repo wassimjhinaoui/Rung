@@ -122,8 +122,8 @@ export function createScene(host: HTMLElement): Scene {
   }
 
   const WORDS: Record<Fail, [string, number, number]> = {
-    both: ['FZZZT', DOOR_X - 40, TOP - 40],
-    overTop: ['SNAP!', DOOR_X - 46, TOP - 34],
+    both: ['FZZZT', DOOR_X - 52, TOP + 6],
+    overTop: ['SNAP!', DOOR_X - 46, TOP + 6],
     overBottom: ['CRUNCH', DOOR_X - 56, FLOOR - 50],
     carHit: ['BONK!', DOOR_X - 30, roofY - 22],
     noMove: ['…?', DOOR_X - 30, TOP + 40],

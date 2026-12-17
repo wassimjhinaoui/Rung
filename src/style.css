@@ -101,6 +101,8 @@ button:disabled { cursor: default; }
   pointer-events: none;
 }
 .caption.shown { opacity: 1; transform: none; }
+/* in test drive the buttons sit top-left, so the message goes bottom-right */
+[data-mode='drive'] .caption { top: auto; bottom: 8px; left: calc(8px + 30%); }
 .caption b { font-family: 'Barlow Condensed', sans-serif; color: var(--glow); margin-right: 4px; }
 
 .drive-controls {
