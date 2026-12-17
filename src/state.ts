@@ -1,35 +1,87 @@
-// All UI state lives in signals. Components read them; the runner and
-// the editor actions write them. The simulator itself stays pure.
-import { effect, signal } from '@preact/signals';
-import type { Program, Signals } from './sim/ladder';
-import type { Fail, Frame } from './sim/garage';
+// All UI state lives in signals. Components read them; the game code
+// writes them. The simulator itself stays pure.
+import { computed, effect, signal } from '@preact/signals';
+import type { Contact, Program, Signals } from './sim/ladder';
+import type { Frame } from './sim/machine';
+import { LEVELS, levelById, type LevelId } from './sim/levels';
 
-export interface Save {
+export interface LevelSave {
   goal: number;
+  /** highest goal you can open */
   unlocked: number;
   program: Program;
   stars: number[];
-  failsOnGoal: number;
+  /** fails on the current goal, to open the hint after a few */
+  fails: number;
 }
 
-const KEY = 'rung.garage.v1';
+export type Speed = 1 | 2 | 4;
+export interface Settings { speed: Speed; sound: boolean; haptics: boolean }
+
+export interface Save {
+  v: 2;
+  current: LevelId;
+  /** index of the highest level you can open */
+  unlockedLevel: number;
+  /** levels you have opened at least once, for "new blocks" notes */
+  seen: LevelId[];
+  levels: Record<LevelId, LevelSave>;
+  /** collected failures, as "level:code" */
+  disasters: string[];
+  achievements: string[];
+  settings: Settings;
+}
+
+const KEY = 'rung.save.v2';
+const OLD_KEY = 'rung.garage.v1';
+
+export const freshLevel = (id: LevelId): LevelSave => ({
+  goal: 0, unlocked: 0, program: structuredClone(levelById(id).start), stars: [], fails: 0,
+});
 
 export const freshSave = (): Save => ({
-  goal: 0,
-  unlocked: 0,
-  program: [
-    { coil: 'UP', rows: [[]], series: [] },
-    { coil: 'DOWN', rows: [[]], series: [] },
-  ],
-  stars: [],
-  failsOnGoal: 0,
+  v: 2,
+  current: 'garage',
+  unlockedLevel: 0,
+  seen: [],
+  levels: Object.fromEntries(LEVELS.map((l) => [l.id, freshLevel(l.id)])) as Record<LevelId, LevelSave>,
+  disasters: [],
+  achievements: [],
+  settings: { speed: 1, sound: true, haptics: true },
 });
+
+/** The first version stored only the garage, with contacts as {sig, nc}. */
+function migrateV1(old: any): Save {
+  const s = freshSave();
+  const contact = (c: any): Contact => ({ sig: c.sig, kind: c.nc ? 'nc' : 'no' });
+  s.levels.garage = {
+    goal: old.goal ?? 0,
+    unlocked: old.unlocked ?? 0,
+    stars: old.stars ?? [],
+    fails: 0,
+    program: (old.program ?? []).map((r: any) => ({
+      coil: { kind: 'out', target: r.coil },
+      rows: r.rows.map((row: any[]) => row.map(contact)),
+      series: r.series.map(contact),
+    })),
+  };
+  s.seen = ['garage'];
+  return s;
+}
 
 function load(): Save {
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) ?? '');
-    if (s && Array.isArray(s.program)) return { ...freshSave(), ...s };
-  } catch { /* first visit */ }
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (s?.v === 2) {
+        const f = freshSave();
+        return { ...f, ...s, levels: { ...f.levels, ...s.levels }, settings: { ...f.settings, ...s.settings } };
+      }
+    }
+    const old = localStorage.getItem(OLD_KEY);
+    if (old) return migrateV1(JSON.parse(old));
+  } catch { /* damaged save: start over */ }
   return freshSave();
 }
 
@@ -43,22 +95,53 @@ export function updateSave(fn: (s: Save) => void) {
   save.value = next;
 }
 
+export const level = computed(() => levelById(save.value.current));
+export const levelSave = computed(() => save.value.levels[save.value.current]);
+export const goal = computed(() => level.value.goals[levelSave.value.goal]);
+
+export function updateLevel(fn: (l: LevelSave) => void) {
+  updateSave((s) => fn(s.levels[s.current]));
+}
+
+// ---------- screens ----------
+export type Screen = 'menu' | 'levels' | 'manual' | 'settings' | 'game';
+export const screen = signal<Screen>('menu');
+export type ManualTab = 'blocks' | 'machines' | 'disasters' | 'achievements';
+export const manualTab = signal<ManualTab>('blocks');
+
+// ---------- game ----------
 export type Mode = 'edit' | 'run' | 'drive';
 export const mode = signal<Mode>('edit');
 
 /** what the machine shows right now */
 export const frame = signal<Frame | null>(null);
-/** signal values for ladder highlights; only set when they change, null while editing */
-export const liveSig = signal<Signals | null>(null);
-export const failKind = signal<Fail | null>(null);
+/** what the ladder highlights; only set when something changes, null while editing */
+export interface Live { sig: Signals; prev: Signals; acc: Record<string, number>; count: Record<string, number> }
+export const live = signal<Live | null>(null);
+export const failKind = signal<string | null>(null);
 
 export interface Caption { label: string; text: string }
 export const caption = signal<Caption | null>(null);
 
 export type ResultState =
-  | { kind: 'fail'; fail: Fail; test: number; of: number; hintOpen: boolean }
-  | { kind: 'pass'; stars: number; contacts: number; last: boolean };
+  | { kind: 'fail'; fail: string; test: number; of: number; hintOpen: boolean; newDisaster: boolean }
+  | { kind: 'pass'; stars: number; contacts: number; lastGoal: boolean; lastLevel: boolean; line: string };
 export const result = signal<ResultState | null>(null);
 
-export interface DriveInput { held: boolean; carIn: boolean; resetCount: number }
-export const driveInput = signal<DriveInput>({ held: false, carIn: false, resetCount: 0 });
+/** buttons the player holds or toggles in test drive */
+export const driveInput = signal<Record<string, boolean>>({});
+export const driveResets = signal(0);
+
+// ---------- toasts ----------
+export interface Toast { id: number; title: string; text: string; icon: 'trophy' | 'unlock' | 'skull' | 'link' }
+export const toasts = signal<Toast[]>([]);
+let toastId = 0;
+export function toast(t: Omit<Toast, 'id'>) {
+  const id = ++toastId;
+  toasts.value = [...toasts.peek(), { ...t, id }];
+  setTimeout(() => { toasts.value = toasts.peek().filter((x) => x.id !== id); }, 3800);
+}
+
+/** a yes/no question in a small dialog */
+export interface Confirm { text: string; yes: string; danger?: boolean; onYes(): void }
+export const confirmAsk = signal<Confirm | null>(null);

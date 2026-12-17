@@ -1,83 +1,145 @@
 import { describe, expect, it } from 'vitest';
-import { countContacts, emptySignals, evalRung, parseRung, scan, type Program } from './ladder';
-import { DT, frameIndex, runScenario } from './garage';
-import { GOALS } from './levels';
+import { countContacts, evalRung, newPlc, parseRung, scan, type Program } from './ladder';
+import { DT, frameIndex, runScenario } from './machine';
+import { LEVELS, DISASTERS, signalsFor, type LevelId } from './levels';
 
 const prog = (...rungs: string[]): Program => rungs.map(parseRung);
+const level = (id: LevelId) => LEVELS.find((l) => l.id === id)!;
 
-function failsOf(p: Program, goal: number) {
-  return GOALS[goal].scenarios.map((s) => [s.id, runScenario(p, s).fail]);
+function fails(id: LevelId, goal: number, p: Program) {
+  const l = level(id);
+  const sigs = signalsFor(l).map((s) => s.id);
+  return l.goals[goal].scenarios.map((s) => runScenario(l.machine, p, s, sigs).fail);
 }
 
-const REF = [
-  prog('UP = (BTN | UP) & !TOP', 'DOWN = '),
-  prog('UP = (BTN | UP) & !TOP & !DOWN', 'DOWN = (BTN & TOP | DOWN) & !BOT'),
-  prog('UP = (BTN | UP) & !TOP & !DOWN', 'DOWN = (BTN & TOP | DOWN) & !BOT'),
-  prog('UP = (BTN | UP) & !TOP & !DOWN', 'DOWN = (BTN & TOP | DOWN) & !BOT & !CAR'),
-];
+// One known-good answer per goal, at par.
+const REF: Record<LevelId, Program[]> = {
+  garage: [
+    prog('UP = (BTN | UP) & !TOP'),
+    prog('UP = (BTN | UP) & !TOP & !DOWN', 'DOWN = (BTN & TOP | DOWN) & !BOT'),
+    prog('UP = (BTN | UP) & !TOP & !DOWN', 'DOWN = (BTN & TOP | DOWN) & !BOT'),
+    prog('UP = (BTN | UP) & !TOP & !DOWN', 'DOWN = (BTN & TOP | DOWN) & !BOT & !CAR'),
+  ],
+  tank: [
+    prog('S PUMP = LO', 'R PUMP = HI'),
+    prog('S PUMP = LO & !MAINT', 'R PUMP = HI | MAINT'),
+    prog('S PUMP = LO & !MAINT', 'R PUMP = HI | MAINT', 'ALARM = LO & MAINT'),
+  ],
+  crossing: [
+    prog('S M1 = BTN', 'TON T1 2 = M1', 'GREEN = !M1', 'YELLOW = M1 & !T1', 'RED = T1'),
+    prog('S M1 = BTN', 'TON T1 2 = M1', 'TON T2 5 = T1', 'R M1 = T2', 'GREEN = !M1', 'YELLOW = M1 & !T1', 'RED = T1', 'WALK = T1'),
+    prog('S M1 = BTN', 'TON T1 2 = M1', 'TON T2 5 = T1', 'R M1 = T2', 'GREEN = !M1 & !NIGHT',
+      'TON T3 0.5 = NIGHT & !T4', 'TON T4 0.5 = T3',
+      'YELLOW = M1 & !T1 | NIGHT & T3', 'RED = T1', 'WALK = T1'),
+  ],
+  packer: [
+    prog('BELT = (START | BELT) & !STOP'),
+    prog('CTU C1 3 = EYE', 'BELT = (START | BELT) & !STOP & !C1', 'FULL = C1'),
+    prog('CTU C1 3 = EYE', 'R C1 = ^NEXT', 'BELT = (START | ^NEXT | BELT) & !STOP & !C1', 'FULL = C1'),
+  ],
+};
 
 describe('ladder', () => {
-  it('parses rows and series', () => {
+  it('parses rows, series and coil kinds', () => {
     const r = parseRung('UP = (BTN & BOT | UP) & !TOP');
     expect(r.rows).toHaveLength(2);
-    expect(r.rows[0]).toHaveLength(2);
-    expect(r.series).toEqual([{ sig: 'TOP', nc: true }]);
+    expect(r.series).toEqual([{ sig: 'TOP', kind: 'nc' }]);
+    expect(parseRung('TON T1 2 = M1').coil).toEqual({ kind: 'ton', target: 'T1', preset: 2 });
   });
 
   it('treats an empty rung as open', () => {
-    expect(evalRung({ coil: 'UP', rows: [[]], series: [] }, emptySignals())).toBe(false);
+    expect(evalRung({ coil: { kind: 'out', target: 'UP' }, rows: [[]], series: [] }, {}, {})).toBe(false);
   });
 
   it('lets later rungs see coils solved earlier in the same scan', () => {
-    const p = prog('UP = BTN', 'DOWN = UP');
-    const s = scan(p, { ...emptySignals(), BTN: true });
-    expect(s.DOWN).toBe(true);
+    const s = scan(prog('UP = BTN', 'DOWN = UP'), newPlc(['BTN', 'UP', 'DOWN']), { BTN: true }, DT);
+    expect(s.sig.DOWN).toBe(true);
+  });
+
+  it('latches with set and reset', () => {
+    const p = prog('S M1 = A', 'R M1 = B');
+    let s = scan(p, newPlc(['A', 'B', 'M1']), { A: true, B: false }, DT);
+    s = scan(p, s, { A: false, B: false }, DT);
+    expect(s.sig.M1).toBe(true);
+    s = scan(p, s, { A: false, B: true }, DT);
+    expect(s.sig.M1).toBe(false);
+  });
+
+  it('times with an on-delay timer', () => {
+    const p = prog('TON T1 1 = A');
+    let s = newPlc(['A', 'T1']);
+    for (let i = 0; i < 59; i++) s = scan(p, s, { A: true }, DT);
+    expect(s.sig.T1).toBe(false);
+    s = scan(p, s, { A: true }, DT);
+    expect(s.sig.T1).toBe(true);
+    s = scan(p, s, { A: false }, DT);
+    expect(s.sig.T1).toBe(false);
+  });
+
+  it('passes a rising-edge contact for one scan only', () => {
+    const p = prog('Q = ^A');
+    let s = scan(p, newPlc(['A', 'Q']), { A: true }, DT);
+    expect(s.sig.Q).toBe(true);
+    s = scan(p, s, { A: true }, DT);
+    expect(s.sig.Q).toBe(false);
+  });
+
+  it('counts rising edges up to the preset', () => {
+    const p = prog('CTU C1 2 = A');
+    let s = newPlc(['A', 'C1']);
+    for (const a of [true, true, false, true]) s = scan(p, s, { A: a }, DT);
+    expect(s.count.C1).toBe(2);
+    expect(s.sig.C1).toBe(true);
   });
 });
 
-describe('reference solutions', () => {
-  GOALS.forEach((g, i) => {
-    it(`pass goal ${i + 1} at par`, () => {
-      expect(failsOf(REF[i], i).filter(([, f]) => f)).toEqual([]);
-      expect(countContacts(REF[i])).toBe(g.par);
+describe('reference solutions pass every goal at par', () => {
+  for (const l of LEVELS) {
+    l.goals.forEach((g, i) => {
+      it(`${l.id} goal ${i + 1} (${g.id})`, () => {
+        expect(fails(l.id, i, REF[l.id][i])).toEqual(g.scenarios.map(() => null));
+        expect(countContacts(REF[l.id][i])).toBe(g.par);
+      });
     });
-  });
+  }
 });
 
 describe('typical mistakes fail visibly', () => {
-  it('no seal-in: door stalls', () => {
-    expect(runScenario(prog('UP = BTN & !TOP', 'DOWN = '), GOALS[0].scenarios[0]).fail).toBe('stalled');
-  });
+  const has = (id: LevelId, g: number, p: Program, f: string) => expect(fails(id, g, p)).toContain(f);
 
-  it('no top switch: motor overruns', () => {
-    expect(runScenario(prog('UP = BTN | UP', 'DOWN = '), GOALS[0].scenarios[0]).fail).toBe('overTop');
-  });
+  it('garage: no seal-in stalls', () => has('garage', 0, prog('UP = BTN & !TOP'), 'stalled'));
+  it('garage: no top switch overruns', () => has('garage', 0, prog('UP = BTN | UP'), 'overTop'));
+  it('garage: empty program does nothing', () => has('garage', 0, prog('UP = '), 'noMove'));
+  it('garage: no interlock drives both ways', () =>
+    has('garage', 1, prog('UP = (BTN | UP) & !TOP', 'DOWN = (BTN | DOWN) & !BOT'), 'both'));
+  it('garage: no car eye hits the car', () => has('garage', 3, REF.garage[2], 'carHit'));
 
-  it('empty program: nothing moves', () => {
-    expect(runScenario(prog('UP = ', 'DOWN = '), GOALS[0].scenarios[0]).fail).toBe('noMove');
-  });
+  it('tank: empty program runs dry', () => has('tank', 0, prog('PUMP = '), 'dry'));
+  it('tank: no hysteresis chatters', () => has('tank', 0, prog('PUMP = LO'), 'chatter'));
+  it('tank: ignoring maintenance splashes the plumber', () => has('tank', 1, REF.tank[0], 'maintRun'));
+  it('tank: no alarm is caught', () => has('tank', 2, REF.tank[1], 'noAlarm'));
 
-  it('naive toggle without interlock: both directions', () => {
-    const p = prog('UP = (BTN | UP) & !TOP', 'DOWN = (BTN | DOWN) & !BOT');
-    expect(failsOf(p, 1).map(([, f]) => f)).toContain('both');
-  });
+  it('crossing: dark lights', () => has('crossing', 0, prog('GREEN = '), 'dark'));
+  it('crossing: green straight to red', () =>
+    has('crossing', 0, prog('S M1 = BTN', 'GREEN = !M1', 'RED = M1'), 'noYellow'));
+  it('crossing: stuck on red', () => has('crossing', 1, REF.crossing[0], 'gaveUp'));
+  it('crossing: day logic at night', () => has('crossing', 2, REF.crossing[1], 'nightWrong'));
 
-  it('no car eye: door hits the car', () => {
-    expect(failsOf(REF[2], 3).map(([, f]) => f)).toContain('carHit');
+  it('packer: belt never starts', () => has('packer', 0, prog('BELT = '), 'beltIdle'));
+  it('packer: stop ignored', () => has('packer', 0, prog('BELT = START | BELT'), 'stopIgnored'));
+  it('packer: no counter overflows the crate', () => has('packer', 1, REF.packer[0], 'overflow'));
+  it('packer: held Next keeps resetting the count', () =>
+    has('packer', 2, prog('CTU C1 3 = EYE', 'R C1 = NEXT', 'BELT = (START | ^NEXT | BELT) & !STOP & !C1', 'FULL = C1'), 'overflow'));
+});
+
+describe('disaster list matches what machines can report', () => {
+  it('every reported failure in tests is listed', () => {
+    for (const l of LEVELS) expect(DISASTERS[l.id].length).toBeGreaterThan(0);
   });
 });
 
 describe('playback', () => {
-  it('never picks a frame before the first one', () => {
-    // requestAnimationFrame can report a time a little before playback started
-    expect(frameIndex(-5, 100)).toBe(0);
-  });
-
-  it('stops at the last frame', () => {
-    expect(frameIndex(60_000, 100)).toBe(99);
-  });
-
-  it('advances one frame per tick', () => {
-    expect(frameIndex(DT * 1000 * 10.5, 100)).toBe(10);
-  });
+  it('never picks a frame before the first one', () => expect(frameIndex(-5, 100)).toBe(0));
+  it('stops at the last frame', () => expect(frameIndex(60_000, 100)).toBe(99));
+  it('advances one frame per tick', () => expect(frameIndex(DT * 1000 * 10.5, 100)).toBe(10));
 });

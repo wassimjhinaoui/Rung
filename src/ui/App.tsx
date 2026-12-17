@@ -1,154 +1,81 @@
-import { useSignalEffect } from '@preact/signals';
 import { useEffect, useRef } from 'preact/hooks';
-import { FAILS, GOALS } from '../sim/levels';
-import { caption, driveInput, failKind, frame, mode, result, save } from '../state';
-import { goToGoal, nextGoal, resetScene, runTests, startDrive, stopDrive, stopRun } from '../runner';
-import { createScene } from './scene';
-import { Ladder } from './Ladder';
-import { Sheet, closeSheet } from './Sheet';
+import { Award, Link2, Skull, Unlock } from 'lucide-preact';
+import { confirmAsk, screen, toasts, save, updateSave, toast } from '../state';
+import { dict, t } from '../i18n';
+import { decode } from '../share';
+import { levelIndex } from '../sim/levels';
+import { openLevel } from '../runner';
+import { Game } from './Game';
+import { Levels, Manual, Menu, Settings } from './Screens';
 
 export function App() {
-  useSignalEffect(() => { document.body.dataset.mode = mode.value; });
-  useEffect(resetScene, []);
-  return (
-    <div id="app">
-      <GoalBar />
-      <Stage />
-      <Ladder />
-      <Bar />
-      <ResultPanel />
-      <Sheet />
-    </div>
-  );
-}
-
-function GoalBar() {
-  const s = save.value;
-  const g = GOALS[s.goal];
-  return (
-    <header class="goalbar">
-      <ol class="pips" aria-label="Goals">
-        {GOALS.map((goal, i) => (
-          <li key={i}>
-            <button
-              aria-label={`Goal ${i + 1}: ${goal.title}${s.stars[i] ? `, ${s.stars[i]} stars` : ''}`}
-              aria-current={i === s.goal ? 'step' : undefined}
-              data-stars={s.stars[i] || undefined}
-              disabled={i > s.unlocked || mode.value !== 'edit'}
-              onClick={() => goToGoal(i)}
-            >
-              {i + 1}
-            </button>
-          </li>
-        ))}
-      </ol>
-      <div class="goal-copy">
-        <h1 class="goal-title">{g.title}</h1>
-        <p class="goal-text">{g.text}</p>
-      </div>
-    </header>
-  );
-}
-
-/** The SVG scene is drawn imperatively for speed; signals push frames into it. */
-function Stage() {
-  const host = useRef<HTMLDivElement>(null);
-  const scene = useRef<ReturnType<typeof createScene> | null>(null);
   useEffect(() => {
-    scene.current = createScene(host.current!);
-    if (frame.peek()) scene.current.render(frame.peek()!);
-    return () => { scene.current?.root.remove(); scene.current = null; };
+    // a shared ladder in the link: ask before replacing anything
+    const shared = decode(location.hash);
+    history.replaceState(null, '', location.pathname + location.search);
+    if (!shared) return;
+    const name = dict.peek().levels[shared.level].name;
+    if (levelIndex(shared.level) > save.peek().unlockedLevel) {
+      toast({ title: t('ui.locked'), text: name, icon: 'link' });
+      return;
+    }
+    confirmAsk.value = {
+      text: t('ui.sharedLoad', { level: name }),
+      yes: t('ui.load'),
+      onYes: () => {
+        updateSave((s) => { s.levels[shared.level].program = shared.program; });
+        openLevel(shared.level);
+      },
+    };
   }, []);
-  useSignalEffect(() => { const f = frame.value; if (f) scene.current?.render(f); });
-  useSignalEffect(() => { const k = failKind.value; scene.current?.fail(k); });
 
-  const cap = caption.value;
+  const s = screen.value;
   return (
-    <div class="stage">
-      <div class="scene-host" ref={host} />
-      <div class={`caption${cap ? ' shown' : ''}`} aria-live="polite">
-        {cap && <><b>{cap.label}</b> {cap.text}</>}
-      </div>
-      {mode.value === 'drive' && <DriveControls />}
+    <div id="app" data-screen={s}>
+      {s === 'menu' && <Menu />}
+      {s === 'levels' && <Levels />}
+      {s === 'manual' && <Manual />}
+      {s === 'settings' && <Settings />}
+      {s === 'game' && <Game />}
+      <Toasts />
+      <ConfirmDialog />
     </div>
   );
 }
 
-function DriveControls() {
-  const inp = driveInput.value;
-  const set = (patch: Partial<typeof inp>) => { driveInput.value = { ...driveInput.peek(), ...patch }; };
-  const hold = (held: boolean) => (e: Event) => { e.preventDefault(); set({ held }); };
-  const key = (held: boolean) => (e: KeyboardEvent) => {
-    if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) hold(held)(e);
-  };
+const ICONS = { trophy: Award, unlock: Unlock, skull: Skull, link: Link2 };
+
+function Toasts() {
   return (
-    <div class="drive-controls">
-      <button
-        class={`hw hold${inp.held ? ' on' : ''}`}
-        onPointerDown={hold(true)} onPointerUp={hold(false)} onPointerLeave={hold(false)} onPointerCancel={hold(false)}
-        onKeyDown={key(true)} onKeyUp={key(false)}
-        onContextMenu={(e) => e.preventDefault()}
-      >
-        Hold remote
-      </button>
-      <button class="hw" onClick={() => set({ carIn: !inp.carIn })}>{inp.carIn ? 'Car out' : 'Car in'}</button>
-      <button class="hw" onClick={() => set({ carIn: false, held: false, resetCount: inp.resetCount + 1 })}>Reset</button>
+    <div class="toasts" aria-live="polite">
+      {toasts.value.map((x) => {
+        const I = ICONS[x.icon];
+        return (
+          <div key={x.id} class={`toast ${x.icon}`}>
+            <I size={20} />
+            <div><strong>{x.title}</strong><span>{x.text}</span></div>
+          </div>
+        );
+      })}
     </div>
   );
 }
 
-function Bar() {
-  const m = mode.value;
+function ConfirmDialog() {
+  const c = confirmAsk.value;
+  const yes = useRef<HTMLButtonElement>(null);
+  useEffect(() => { yes.current?.focus(); }, [c]);
+  if (!c) return null;
+  const close = () => { confirmAsk.value = null; };
   return (
-    <footer class="bar">
-      <button class="hw drive" disabled={m === 'run'} onClick={() => { closeSheet(); m === 'drive' ? stopDrive() : startDrive(); }}>
-        <span class="hw-led" />
-        {m === 'drive' ? 'Back to editing' : 'Test drive'}
-      </button>
-      <button class={`hw run${m === 'run' ? ' stop' : ''}`} onClick={() => { closeSheet(); m === 'run' ? stopRun() : runTests(); }}>
-        <span class="hw-led" />
-        {m === 'run' ? 'Stop' : 'Run tests'}
-      </button>
-    </footer>
-  );
-}
-
-function ResultPanel() {
-  const r = result.value;
-  const primary = useRef<HTMLButtonElement>(null);
-  useEffect(() => { primary.current?.focus(); }, [r]);
-  if (!r) return null;
-  const close = () => { result.value = null; resetScene(); };
-
-  if (r.kind === 'fail') {
-    const f = FAILS[r.fail];
-    return (
-      <div class="result fail" role="dialog" aria-live="assertive">
-        <p class="result-kicker">Test {r.test + 1} of {r.of} failed</p>
-        <h2>{f.headline}</h2>
-        <details open={r.hintOpen}><summary>Show a hint</summary><p>{f.hint}</p></details>
+    <div class="confirm-wrap">
+      <div class="sheet-scrim" onClick={close} />
+      <div class="confirm" role="alertdialog" aria-modal="true">
+        <p>{c.text}</p>
         <div class="result-actions">
-          <button class="hw" onClick={() => runTests()}>Watch again</button>
-          <button class="hw run" ref={primary} onClick={close}>Fix the ladder</button>
+          <button class="hw" onClick={close}>{t('ui.cancel')}</button>
+          <button class={`hw ${c.danger ? 'danger' : 'run'}`} ref={yes} onClick={() => { close(); c.onYes(); }}>{c.yes}</button>
         </div>
-      </div>
-    );
-  }
-
-  const goal = GOALS[save.value.goal];
-  const n = goal.scenarios.length;
-  const tip = r.stars === 3
-    ? (r.contacts < goal.par ? 'Fewer contacts than our best. Nice.' : 'As lean as our best solution.')
-    : `Our best uses ${goal.par} contacts. You used ${r.contacts}.`;
-  return (
-    <div class="result pass" role="dialog" aria-live="assertive">
-      <p class="result-kicker">{n === 1 ? 'Test passed' : `All ${n} tests passed`}</p>
-      <h2>{r.last ? 'The garage is safe. Level done.' : `${goal.title}: done.`}</h2>
-      <p class="stars" aria-label={`${r.stars} of 3 stars`}>{'★'.repeat(r.stars)}<span>{'★'.repeat(3 - r.stars)}</span></p>
-      <p>{tip}</p>
-      <div class="result-actions">
-        <button class="hw" onClick={() => { result.value = null; }}>Keep tuning</button>
-        {!r.last && <button class="hw run" ref={primary} onClick={nextGoal}>Next goal</button>}
       </div>
     </div>
   );

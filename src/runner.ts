@@ -1,54 +1,82 @@
-// Plays the test scenarios and runs the test drive loop. Writes signals only.
+// Plays test scenarios, runs test drive, and hands out progress.
+// Writes signals only; the scene and ladder react to them.
 import { batch } from '@preact/signals';
-import { countContacts, type Signals } from './sim/ladder';
+import { countContacts, newPlc, scan } from './sim/ladder';
+import { DT, runScenario, type Frame, type Result } from './sim/machine';
+import { DISASTERS, LEVELS, levelIndex, signalsFor, stars, type LevelId } from './sim/levels';
 import {
-  CAR_DRIVE_TIME, CAR_OUT, CAR_PARKED, DT, frameIndex, newWorld, runScenario, step, type Frame, type Result,
-} from './sim/garage';
-import { FAILS, GOALS, stars } from './sim/levels';
-import { caption, driveInput, failKind, frame, liveSig, mode, result, save, updateSave } from './state';
+  caption, driveInput, driveResets, failKind, frame, freshLevel, goal, level, levelSave, live, mode, result, save,
+  screen, toast, updateLevel, updateSave, type Live,
+} from './state';
+import { dict, t } from './i18n';
+import { play as sfx } from './feedback';
 
-const sameSig = (a: Signals | null, b: Signals | null) =>
-  !!a && !!b && (Object.keys(a) as (keyof Signals)[]).every((k) => a[k] === b[k]);
+// ---------- what the ladder and scene show ----------
+const round = (r: Record<string, number>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Math.floor(v * 10) / 10]));
+const same = (a: Record<string, unknown>, b: Record<string, unknown>) => {
+  const ka = Object.keys(a);
+  return ka.length === Object.keys(b).length && ka.every((k) => a[k] === b[k]);
+};
 
-/** Show a frame; ladder highlights only update when a signal actually flips. */
-function show(f: Frame, live = true) {
+/** Show a frame. The ladder only re-renders when a signal, timer tenth or count changes. */
+function show(f: Frame, isLive = true) {
   batch(() => {
     frame.value = f;
-    const s = live ? f.sig : null;
-    if (!sameSig(liveSig.peek(), s)) liveSig.value = s;
+    if (!isLive) { if (live.peek()) live.value = null; return; }
+    const next: Live = { sig: f.sig, prev: f.prev, acc: round(f.acc), count: f.count };
+    const cur = live.peek();
+    if (!cur || !same(cur.sig, next.sig) || !same(cur.prev, next.prev) || !same(cur.acc, next.acc) || !same(cur.count, next.count)) {
+      live.value = next;
+    }
   });
 }
 
 export function resetScene() {
-  const sc = GOALS[save.peek().goal].scenarios[0];
-  const w = newWorld(sc.start.pos, sc.start.car === 'parked' ? CAR_PARKED : CAR_OUT);
-  batch(() => {
-    show({ t: 0, pos: w.pos, carX: w.carX, sig: w.sig }, false);
-    failKind.value = null;
-  });
+  const l = level.peek();
+  const sc = goal.peek().scenarios[0];
+  const w = l.machine.init(sc);
+  const ext = sc.ext(0);
+  const plc = newPlc(signalsFor(l).map((s) => s.id));
+  show({ t: 0, view: l.machine.view(w, ext), sig: { ...plc.sig, ...l.machine.sense(w, ext) }, prev: {}, acc: {}, count: {} }, false);
+  failKind.value = null;
 }
+
+// ---------- achievements ----------
+export function award(id: string) {
+  if (save.peek().achievements.includes(id)) return;
+  updateSave((s) => { s.achievements.push(id); });
+  const a = (dict.peek().achievements as Record<string, { name: string; desc: string }>)[id];
+  toast({ title: `${t('ui.achievementUnlocked')}: ${a.name}`, text: a.desc, icon: 'trophy' });
+  sfx('unlock');
+}
+
+const totalDisasters = LEVELS.reduce((n, l) => n + DISASTERS[l.id].length, 0);
 
 // ---------- tests ----------
 interface Token { stop: boolean; abort?: () => void }
 let token: Token = { stop: false };
-
 const STOPPED = new Error('stopped');
+const speed = () => save.peek().settings.speed;
 
-/** Wait, but end at once if the run is stopped. */
-const sleep = (ms: number, t: Token) =>
+/** Wait, faster at higher speeds, but end at once if the run is stopped. */
+const sleep = (ms: number, tk: Token) =>
   new Promise<void>((res, rej) => {
-    const id = setTimeout(() => (t.stop ? rej(STOPPED) : res()), ms);
-    t.abort = () => { clearTimeout(id); rej(STOPPED); };
+    const id = setTimeout(() => (tk.stop ? rej(STOPPED) : res()), ms / speed());
+    tk.abort = () => { clearTimeout(id); rej(STOPPED); };
   });
 
-function play(frames: Frame[], t: Token) {
+/** Play recorded frames. Speed can change mid-way, so time is accumulated per tick. */
+function playFrames(frames: Frame[], tk: Token) {
   return new Promise<void>((res, rej) => {
-    const t0 = performance.now();
+    let last = performance.now();
+    let elapsed = 0;
     let raf = 0;
-    t.abort = () => { cancelAnimationFrame(raf); rej(STOPPED); };
+    tk.abort = () => { cancelAnimationFrame(raf); rej(STOPPED); };
     const tick = (now: number) => {
-      if (t.stop) return rej(STOPPED);
-      const i = frameIndex(now - t0, frames.length);
+      if (tk.stop) return rej(STOPPED);
+      elapsed += Math.max(0, now - last) * speed();
+      last = now;
+      const i = Math.max(0, Math.min(frames.length - 1, Math.floor(elapsed / 1000 / DT)));
       show(frames[i]);
       if (i >= frames.length - 1) res();
       else raf = requestAnimationFrame(tick);
@@ -62,122 +90,222 @@ export function stopRun() {
   token.abort?.();
 }
 
+export function cycleSpeed() {
+  const next = ({ 1: 2, 2: 4, 4: 1 } as const)[speed()];
+  updateSave((s) => { s.settings.speed = next; });
+  if (next === 4 && mode.peek() === 'run') award('speedy');
+}
+
 export async function runTests() {
   stopDrive();
-  const s = save.peek();
-  const goal = GOALS[s.goal];
-  const results: Result[] = goal.scenarios.map((sc) => runScenario(s.program, sc));
+  const l = level.peek();
+  const ls = levelSave.peek();
+  const g = goal.peek();
+  const sigs = signalsFor(l).map((s) => s.id);
+  const results: Result[] = g.scenarios.map((sc) => runScenario(l.machine, ls.program, sc, sigs));
   stopRun();
-  const t: Token = (token = { stop: false });
+  const tk: Token = (token = { stop: false });
   batch(() => {
     result.value = null;
     failKind.value = null;
     mode.value = 'run';
   });
+  award('firstRun');
+  if (speed() === 4) award('speedy');
+  const scen = dict.peek().levels[l.id].scenarios as Record<string, string>;
   try {
     for (let i = 0; i < results.length; i++) {
       const r = results[i];
       batch(() => {
-        caption.value = { label: `Test ${i + 1} of ${results.length}`, text: r.scenario.title };
+        caption.value = { label: t('ui.testOf', { n: i + 1, total: results.length }), text: scen[r.scenario.id] };
         failKind.value = null;
         show(r.frames[0]);
       });
-      await sleep(900, t);
-      await play(r.frames, t);
+      await sleep(900, tk);
+      await playFrames(r.frames, tk);
       if (r.fail) {
         failKind.value = r.fail;
-        await sleep(1300, t);
-        const fails = s.failsOnGoal + 1;
-        updateSave((x) => { x.failsOnGoal = fails; });
-        result.value = { kind: 'fail', fail: r.fail, test: i, of: results.length, hintOpen: fails >= 3 };
+        sfx('fail');
+        await sleep(1300, tk);
+        fail(r.fail, i, results.length);
         return;
       }
-      await sleep(350, t);
+      sfx('step');
+      await sleep(350, tk);
     }
     pass();
   } catch {
     /* stopped by the player */
   } finally {
     // only clean up if no newer run has started since
-    if (token === t) {
+    if (token === tk) {
       batch(() => {
         caption.value = null;
         if (mode.peek() === 'run') mode.value = 'edit';
-        liveSig.value = null;
+        live.value = null;
       });
-      if (t.stop) resetScene();
+      if (tk.stop) resetScene();
     }
   }
 }
 
+function collect(code: string): boolean {
+  const key = `${save.peek().current}:${code}`;
+  if (save.peek().disasters.includes(key)) return false;
+  updateSave((s) => { s.disasters.push(key); });
+  const n = save.peek().disasters.length;
+  if (n >= 5) award('disasters5');
+  if (n >= totalDisasters) award('disastersAll');
+  return true;
+}
+
+function fail(code: string, test: number, of: number) {
+  const fails = levelSave.peek().fails + 1;
+  updateLevel((x) => { x.fails = fails; });
+  const isNew = collect(code);
+  award('firstFail');
+  result.value = { kind: 'fail', fail: code, test, of, hintOpen: fails >= 3, newDisaster: isNew };
+}
+
 function pass() {
-  const s = save.peek();
-  const n = countContacts(s.program);
-  const st = stars(n, GOALS[s.goal].par);
-  const last = s.goal === GOALS.length - 1;
-  updateSave((x) => {
+  const l = level.peek();
+  const ls = levelSave.peek();
+  const g = goal.peek();
+  const n = countContacts(ls.program);
+  const st = stars(n, g.par);
+  const lastGoal = ls.goal === l.goals.length - 1;
+  const li = levelIndex(l.id);
+  const lastLevel = li === LEVELS.length - 1;
+  updateLevel((x) => {
     x.stars[x.goal] = Math.max(x.stars[x.goal] ?? 0, st);
-    x.unlocked = Math.max(x.unlocked, Math.min(GOALS.length - 1, x.goal + 1));
-    x.failsOnGoal = 0;
+    x.unlocked = Math.max(x.unlocked, Math.min(l.goals.length - 1, x.goal + 1));
+    x.fails = 0;
   });
-  result.value = { kind: 'pass', stars: st, contacts: n, last };
+  if (lastGoal && !lastLevel) updateSave((s) => { s.unlockedLevel = Math.max(s.unlockedLevel, li + 1); });
+  const lines = dict.peek().passLines;
+  sfx('pass');
+  result.value = { kind: 'pass', stars: st, contacts: n, lastGoal, lastLevel, line: lines[Math.floor(Math.random() * lines.length)] };
+
+  award('firstPass');
+  if (n < g.par) award('lean');
+  const after = levelSave.peek();
+  if (l.goals.every((_, i) => (after.stars[i] ?? 0) === 3)) award('perfect');
+  if (lastGoal && lastLevel) award('allLevels');
+}
+
+// ---------- moving around ----------
+export function goToGoal(i: number) {
+  updateLevel((x) => { x.goal = i; x.fails = 0; });
+  result.value = null;
+  resetScene();
 }
 
 export function nextGoal() {
-  updateSave((x) => { x.goal = Math.min(GOALS.length - 1, x.goal + 1); });
-  result.value = null;
-  resetScene();
+  goToGoal(Math.min(level.peek().goals.length - 1, levelSave.peek().goal + 1));
 }
 
-export function goToGoal(i: number) {
-  updateSave((x) => { x.goal = i; x.failsOnGoal = 0; });
-  result.value = null;
+/** Open a level. The first visit announces the blocks it unlocks. */
+export function openLevel(id: LevelId) {
+  stopRun();
+  stopDrive();
+  const first = !save.peek().seen.includes(id);
+  updateSave((s) => {
+    s.current = id;
+    if (!s.seen.includes(id)) s.seen.push(id);
+  });
+  batch(() => {
+    result.value = null;
+    screen.value = 'game';
+  });
   resetScene();
+  if (first && levelIndex(id) > 0) {
+    const blocks = LEVELS[levelIndex(id)].teaches.map((b) => dict.peek().blocks[b].name).join(', ');
+    toast({ title: t('ui.unlocked'), text: blocks, icon: 'unlock' });
+    sfx('unlock');
+  }
 }
 
-// ---------- test drive: the player presses the remote ----------
+export function nextLevel() {
+  const i = levelIndex(save.peek().current);
+  if (i < LEVELS.length - 1) openLevel(LEVELS[i + 1].id);
+}
+
+export function leaveGame(to: 'menu' | 'levels' | 'manual' = 'menu') {
+  stopRun();
+  stopDrive();
+  result.value = null;
+  screen.value = to;
+}
+
+export function clearLadder() {
+  const id = save.peek().current;
+  updateLevel((x) => { x.program = freshLevel(id).program; });
+}
+
+// ---------- test drive: the player works the buttons ----------
 let stopLoop: (() => void) | null = null;
+/** when each hold button was last pressed, so a very quick tap still counts */
+const lastDown: Record<string, number> = {};
+export const pressDrive = (id: string, down: boolean) => {
+  if (down) lastDown[id] = performance.now();
+  driveInput.value = { ...driveInput.peek(), [id]: down };
+};
+const MIN_PRESS_MS = 150;
 
 export function startDrive() {
   result.value = null;
   mode.value = 'drive';
-  driveInput.value = { held: false, carIn: false, resetCount: 0 };
-  let w = newWorld(0, CAR_OUT);
-  let carX = CAR_OUT;
+  driveInput.value = {};
+  award('tinkerer');
+  const l = level.peek();
+  const m = l.machine;
+  const sc = m.drive.scenario;
+  const sigs = signalsFor(l).map((s) => s.id);
+  let w = m.init(sc);
+  let ext = m.drive.makeExt();
+  let plc = newPlc(sigs);
   let broken = false;
-  let resets = 0;
+  let resets = driveResets.peek();
   let acc = 0;
   let last = performance.now();
   let raf = 0;
-  const carSpeed = (CAR_PARKED - CAR_OUT) / CAR_DRIVE_TIME;
+  let tt = 0;
   failKind.value = null;
 
   const loop = (now: number) => {
-    const inp = driveInput.peek();
-    if (inp.resetCount !== resets) {
-      resets = inp.resetCount;
-      w = newWorld(0, CAR_OUT);
-      carX = CAR_OUT;
+    if (driveResets.peek() !== resets) {
+      resets = driveResets.peek();
+      w = m.init(sc);
+      ext = m.drive.makeExt();
+      plc = newPlc(sigs);
       broken = false;
       batch(() => { failKind.value = null; caption.value = null; });
     }
-    acc += Math.max(0, Math.min(0.1, (now - last) / 1000));
+    acc += Math.max(0, Math.min(0.1, (now - last) / 1000)) * speed();
     last = now;
+    const raw = driveInput.peek();
+    const inp: Record<string, boolean> = { ...raw };
+    for (const [id, at] of Object.entries(lastDown)) if (now - at < MIN_PRESS_MS) inp[id] = true;
+    let e = ext(inp, 0);
     while (acc >= DT && !broken) {
       acc -= DT;
-      const target = inp.carIn ? CAR_PARKED : CAR_OUT;
-      carX += Math.sign(target - carX) * Math.min(Math.abs(target - carX), carSpeed * DT);
-      const f = step(w, save.peek().program, inp.held, carX);
+      tt += DT;
+      e = ext(inp, DT);
+      plc = scan(save.peek().levels[l.id].program, plc, m.sense(w, e), DT);
+      const f = m.act(w, plc.sig, e, DT, sc);
       if (f) {
         broken = true;
+        sfx('fail');
+        collect(f);
+        const headline = (dict.peek().levels[l.id].fails as Record<string, { headline: string }>)[f].headline;
         batch(() => {
           failKind.value = f;
-          caption.value = { label: 'Broken.', text: `${FAILS[f].headline} Tap Reset.` };
+          caption.value = { label: t('ui.broken'), text: `${headline} ${t('ui.tapReset')}` };
         });
       }
     }
     if (broken) acc = 0;
-    show({ t: w.t, pos: w.pos, carX: w.carX, sig: w.sig });
+    show({ t: tt, view: m.view(w, e), sig: plc.sig, prev: plc.prev, acc: plc.acc, count: plc.count });
     raf = requestAnimationFrame(loop);
   };
   raf = requestAnimationFrame(loop);
@@ -190,7 +318,7 @@ export function stopDrive() {
   stopLoop = null;
   batch(() => {
     caption.value = null;
-    liveSig.value = null;
+    live.value = null;
     mode.value = 'edit';
   });
   resetScene();

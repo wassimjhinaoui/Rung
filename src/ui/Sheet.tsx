@@ -1,88 +1,197 @@
-// Bottom sheet to pick a contact: thumb-reachable, one tap to place.
+// Bottom sheets to pick a contact or set up a coil: thumb-reachable, one tap to place.
 import { signal } from '@preact/signals';
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { INPUTS, OUTPUTS, type Contact, type SignalId } from '../sim/ladder';
-import { SIGNALS } from '../sim/levels';
+import { Minus, Plus, X } from 'lucide-preact';
+import type { Coil, CoilKind, Contact, ContactKind, SignalId } from '../sim/ladder';
+import { coilKindsFor, contactKindsFor, signalsFor, type SignalGroup } from '../sim/levels';
+import { level } from '../state';
+import { sigText, t } from '../i18n';
 
-export interface SheetRequest {
-  title: string;
-  current: Contact | null;
-  onPick(c: Contact): void;
-  onRemove?(): void;
-}
+interface Req<T> { title: string; current: T | null; onPick(v: T): void; onRemove?(): void }
+type SheetReq = ({ type: 'contact' } & Req<Contact>) | ({ type: 'coil' } & Req<Coil>);
 
-export const sheetRequest = signal<SheetRequest | null>(null);
+export const sheetRequest = signal<SheetReq | null>(null);
 let seq = 0;
 
-export function openSheet(req: SheetRequest) {
-  seq++;
-  sheetRequest.value = req;
-}
+export function openSheet(req: Req<Contact>) { seq++; sheetRequest.value = { type: 'contact', ...req }; }
+export function openCoilSheet(req: Req<Coil>) { seq++; sheetRequest.value = { type: 'coil', ...req }; }
 export const closeSheet = () => { sheetRequest.value = null; };
 
 export function Sheet() {
   const req = sheetRequest.value;
-  return req ? <SheetBody key={seq} req={req} /> : null;
+  if (!req) return null;
+  return req.type === 'contact' ? <ContactSheet key={seq} req={req} /> : <CoilSheet key={seq} req={req} />;
 }
 
-const GROUPS: [string, SignalId[]][] = [['Sensors', INPUTS], ['Motor', OUTPUTS]];
+const GROUP_ORDER: SignalGroup[] = ['input', 'output', 'relay', 'timer', 'counter'];
 
-function SheetBody({ req }: { req: SheetRequest }) {
-  const [nc, setNc] = useState(req.current?.nc ?? false);
+function Frame({ title, children, onRemove, removeLabel }: {
+  title: string; children: ComponentChildren; onRemove?: () => void; removeLabel: string;
+}) {
   const [shown, setShown] = useState(false);
-  const first = useRef<HTMLButtonElement>(null);
-
   useEffect(() => {
     const id = requestAnimationFrame(() => setShown(true));
-    first.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeSheet(); };
     addEventListener('keydown', onKey);
     return () => { cancelAnimationFrame(id); removeEventListener('keydown', onKey); };
   }, []);
-
-  const pick = (sig: SignalId) => { closeSheet(); req.onPick({ sig, nc }); };
-
   return (
     <div class={`sheet-wrap${shown ? ' shown' : ''}`}>
       <div class="sheet-scrim" onClick={closeSheet} />
-      <div class="sheet" role="dialog" aria-modal="true" aria-label={req.title}>
+      <div class="sheet" role="dialog" aria-modal="true" aria-label={title}>
         <div class="sheet-head">
-          <h2>{req.title}</h2>
-          <button class="sheet-close" aria-label="Close" onClick={closeSheet}>✕</button>
+          <h2>{title}</h2>
+          <button class="icon-btn" aria-label={t('ui.cancel')} onClick={closeSheet}><X size={20} /></button>
         </div>
-        <div class="kind" role="radiogroup" aria-label="Contact type">
-          {[false, true].map((k) => (
-            <button key={String(k)} role="radio" aria-checked={nc === k} class={nc === k ? 'on' : ''} onClick={() => setNc(k)}>
-              <svg viewBox="0 0 40 28" aria-hidden="true">
-                <path d={`M0 14H14M26 14H40M14 4V24M26 4V24${k ? 'M11 24L29 4' : ''}`} />
-              </svg>
-              {k ? 'Normally closed' : 'Normally open'}
-            </button>
-          ))}
-        </div>
-        <p class="kind-help">
-          {nc ? 'Lets power through while the signal is off.' : 'Lets power through while the signal is on.'}
-        </p>
-        <div class="sigs">
-          {GROUPS.map(([label, ids], gi) => (
-            <div class="sig-group" key={label}>
-              <h3>{label}</h3>
-              {ids.map((id, i) => {
-                const cur = req.current && req.current.sig === id && req.current.nc === nc;
-                return (
-                  <button key={id} ref={gi === 0 && i === 0 ? first : undefined} class={`sig${cur ? ' current' : ''}`} onClick={() => pick(id)}>
-                    <strong>{SIGNALS[id].name}</strong>
-                    <span>passes when {nc ? SIGNALS[id].off : SIGNALS[id].on}</span>
-                  </button>
-                );
-              })}
-            </div>
-          ))}
-        </div>
-        {req.onRemove && (
-          <button class="remove" onClick={() => { closeSheet(); req.onRemove!(); }}>Remove contact</button>
+        {children}
+        {onRemove && (
+          <button class="remove" onClick={() => { closeSheet(); onRemove(); }}>{removeLabel}</button>
         )}
       </div>
     </div>
+  );
+}
+
+function KindIcon({ kind }: { kind: ContactKind | CoilKind }) {
+  const d: Record<string, string> = {
+    no: 'M0 14H14M26 14H40M14 4V24M26 4V24',
+    nc: 'M0 14H14M26 14H40M14 4V24M26 4V24M11 24L29 4',
+    rise: 'M0 14H14M26 14H40M14 4V24M26 4V24M20 20V8M17 11L20 8L23 11',
+  };
+  if (d[kind]) return <svg viewBox="0 0 40 28" aria-hidden="true"><path d={d[kind]} /></svg>;
+  const letter = ({ out: '', set: 'S', reset: 'R', ton: 'T', ctu: 'C' } as Record<string, string>)[kind];
+  const box = kind === 'ton' || kind === 'ctu';
+  return (
+    <svg viewBox="0 0 40 28" aria-hidden="true">
+      <path d="M0 14H8M32 14H40" />
+      {box ? <rect x="8" y="4" width="24" height="20" rx="3" /> : <circle cx="20" cy="14" r="11" />}
+      {letter && <text x="20" y="18.5" text-anchor="middle">{letter}</text>}
+    </svg>
+  );
+}
+
+function SigButton({ id, group, current, help, onPick, first }: {
+  id: SignalId; group: SignalGroup; current: boolean; help: string; onPick(): void; first?: boolean;
+}) {
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (first) ref.current?.focus({ preventScroll: true }); }, []);
+  const s = sigText(level.peek().id, id, group);
+  return (
+    <button ref={ref} class={`sig${current ? ' current' : ''}`} onClick={onPick}>
+      <strong>{s.name}</strong>
+      <span>{help}</span>
+    </button>
+  );
+}
+
+function ContactSheet({ req }: { req: Req<Contact> }) {
+  const lv = level.peek();
+  const kinds = contactKindsFor(lv.id);
+  const [kind, setKind] = useState<ContactKind>(req.current?.kind ?? 'no');
+  const sigs = signalsFor(lv);
+  const pick = (sig: SignalId) => { closeSheet(); req.onPick({ sig, kind }); };
+  let first = true;
+  return (
+    <Frame title={req.title} onRemove={req.onRemove} removeLabel={t('ui.removeContact')}>
+      {kinds.length > 1 && (
+        <div class="kind" role="radiogroup" aria-label={t('ui.coilType')} style={{ '--n': kinds.length }}>
+          {kinds.map((k) => (
+            <button key={k} role="radio" aria-checked={kind === k} class={kind === k ? 'on' : ''} onClick={() => setKind(k)}>
+              <KindIcon kind={k} />
+              {t(`contactKinds.${k}`)}
+            </button>
+          ))}
+        </div>
+      )}
+      <p class="kind-help">{t(`contactHelp.${kind}`)}</p>
+      <div class="sigs">
+        {GROUP_ORDER.map((g) => {
+          const ids = sigs.filter((s) => s.group === g);
+          if (!ids.length) return null;
+          return (
+            <div class="sig-group" key={g}>
+              <h3>{t(`ui.groups.${g}`)}</h3>
+              {ids.map(({ id }) => {
+                const s = sigText(lv.id, id, g);
+                const f = first; first = false;
+                return (
+                  <SigButton key={id} id={id} group={g} first={f}
+                    current={!!req.current && req.current.sig === id && req.current.kind === kind}
+                    help={kind === 'nc' ? s.off : s.on} onPick={() => pick(id)} />
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+    </Frame>
+  );
+}
+
+const TARGETS: Record<CoilKind, SignalGroup[]> = {
+  out: ['output', 'relay'], set: ['output', 'relay'], reset: ['output', 'relay', 'counter'], ton: ['timer'], ctu: ['counter'],
+};
+
+function CoilSheet({ req }: { req: Req<Coil> }) {
+  const lv = level.peek();
+  const kinds = coilKindsFor(lv.id);
+  const [kind, setKind] = useState<CoilKind>(req.current?.kind ?? 'out');
+  const timed = kind === 'ton' || kind === 'ctu';
+  const [preset, setPreset] = useState<Record<string, number>>({
+    ton: req.current?.kind === 'ton' ? req.current.preset ?? 2 : 2,
+    ctu: req.current?.kind === 'ctu' ? req.current.preset ?? 3 : 3,
+  });
+  const step = kind === 'ton' ? 0.5 : 1;
+  const p = preset[kind] ?? 0;
+  const bump = (d: number) => setPreset({ ...preset, [kind]: Math.max(step, Math.min(kind === 'ton' ? 30 : 20, p + d * step)) });
+  const sigs = signalsFor(lv).filter((s) => TARGETS[kind].includes(s.group));
+  const pick = (target: SignalId) => {
+    closeSheet();
+    req.onPick(timed ? { kind, target, preset: p } : { kind, target });
+  };
+  let first = true;
+  return (
+    <Frame title={req.title} onRemove={req.onRemove} removeLabel={t('ui.removeRung')}>
+      {kinds.length > 1 && (
+        <div class="kind" role="radiogroup" aria-label={t('ui.coilType')} style={{ '--n': Math.min(kinds.length, 3) }}>
+          {kinds.map((k) => (
+            <button key={k} role="radio" aria-checked={kind === k} class={kind === k ? 'on' : ''} onClick={() => setKind(k)}>
+              <KindIcon kind={k} />
+              {t(`coils.${k}`)}
+            </button>
+          ))}
+        </div>
+      )}
+      <p class="kind-help">{t(`coilHelp.${kind}`)}</p>
+      {timed && (
+        <div class="stepper">
+          <span>{t('ui.preset')}</span>
+          <button class="icon-btn" aria-label="−" onClick={() => bump(-1)}><Minus size={18} /></button>
+          <output>{kind === 'ton' ? t('ui.seconds', { n: p }) : p}</output>
+          <button class="icon-btn" aria-label="+" onClick={() => bump(1)}><Plus size={18} /></button>
+        </div>
+      )}
+      <div class="sigs">
+        {GROUP_ORDER.filter((g) => TARGETS[kind].includes(g)).map((g) => {
+          const ids = sigs.filter((s) => s.group === g);
+          if (!ids.length) return null;
+          return (
+            <div class="sig-group" key={g}>
+              <h3>{t('ui.target')}: {t(`ui.groups.${g}`)}</h3>
+              {ids.map(({ id }) => {
+                const s = sigText(lv.id, id, g);
+                const f = first; first = false;
+                return (
+                  <SigButton key={id} id={id} group={g} first={f}
+                    current={!!req.current && req.current.target === id && req.current.kind === kind}
+                    help={s.on} onPick={() => pick(id)} />
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+    </Frame>
   );
 }

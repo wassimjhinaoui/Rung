@@ -1,21 +1,14 @@
 // The garage at night, side cut-away, drawn in SVG. It only renders frames;
 // the simulator decides what happens.
-import { CAR_LEN, CAR_ROOF, type Fail, type Frame } from '../sim/garage';
-
-const NS = 'http://www.w3.org/2000/svg';
+import { CAR_LEN, CAR_ROOF } from '../../sim/garage';
+import type { Signals } from '../../sim/ladder';
+import { el, makeFail, makeRoot, type Label, type Scene } from './svg';
 const DOOR_X = 236; // door plane
 const FLOOR = 206;
 const H = 118; // opening height
 const TOP = FLOOR - H;
 const U = H; // one scene unit = opening height
 const BACK = 400; // back wall of the garage
-
-function el<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number> = {}, parent?: Element) {
-  const e = document.createElementNS(NS, tag);
-  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
-  parent?.appendChild(e);
-  return e;
-}
 
 // fixed "random" stars so every load looks the same
 const STARS = [
@@ -92,16 +85,8 @@ ${STARS.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#dfe8ff" 
 </g>
 `;
 
-export interface Scene {
-  root: SVGSVGElement;
-  render(f: Frame): void;
-  fail(kind: Fail | null): void;
-}
-
-export function createScene(host: HTMLElement): Scene {
-  const root = el('svg', { viewBox: '84 34 316 196', class: 'scene', role: 'img', 'aria-label': 'Garage door at night' });
-  root.innerHTML = SVG;
-  host.appendChild(root);
+export function garageScene(host: HTMLElement, label: Label, aria: string): Scene {
+  const root = makeRoot(host, '84 34 316 196', aria, SVG);
 
   // warm light from inside the garage, spilling out as the door opens
   const spill = el('path', { d: `M${DOOR_X} ${TOP + 8} L${DOOR_X} ${FLOOR} L${DOOR_X - 120} ${FLOOR + 30} L${DOOR_X - 120} ${FLOOR}Z`, fill: 'url(#spill)', opacity: 0 }, root);
@@ -144,9 +129,9 @@ export function createScene(host: HTMLElement): Scene {
   const eye = el('circle', { cx: DOOR_X + 12.5, cy: FLOOR - 21.5, r: 2.6, class: 'eye' }, root);
   const labels = el('g', { class: 'labels' }, root);
   labels.innerHTML = `
-    <text x="${DOOR_X + 21}" y="${TOP + 9}">top</text>
-    <text x="${DOOR_X + 21}" y="${FLOOR - 3}">bottom</text>
-    <text x="${DOOR_X + 21}" y="${FLOOR - 18}">car eye</text>`;
+    <text x="${DOOR_X + 21}" y="${TOP + 9}">${label('TOP')}</text>
+    <text x="${DOOR_X + 21}" y="${FLOOR - 3}">${label('BOT')}</text>
+    <text x="${DOOR_X + 21}" y="${FLOOR - 18}">${label('CAR')}</text>`;
 
   // Remote, up in the air on the left
   const remote = el('g', { class: 'remote', transform: 'translate(112 66)' }, root);
@@ -154,28 +139,25 @@ export function createScene(host: HTMLElement): Scene {
   const remoteBtn = el('circle', { cy: -3, r: 6, class: 'remote-btn' }, remote);
   el('circle', { cy: -3, r: 6, class: 'ring' }, remote);
   el('rect', { x: -5, y: 9, width: 10, height: 2, rx: 1, fill: '#3b444e' }, remote);
-  el('text', { y: 30, 'text-anchor': 'middle', class: 'remote-label' }, remote).textContent = 'remote';
+  el('text', { y: 30, 'text-anchor': 'middle', class: 'remote-label' }, remote).textContent = label('BTN');
 
-  const bubble = el('g', { class: 'bubble' }, root);
-  const bubbleText = el('text', { 'text-anchor': 'middle' }, bubble);
-
-  function render(f: Frame) {
+  function render(f: { pos: number; carX: number }, sig: Signals) {
     const h = (1 - f.pos) * H;
     door.setAttribute('height', String(Math.max(0, h)));
     doorEdge.setAttribute('y', String(TOP + h - 4));
     spill.setAttribute('opacity', String(f.pos.toFixed(3)));
     car.setAttribute('transform', `translate(${DOOR_X + f.carX * U} 0)`);
-    upLamp.classList.toggle('on', f.sig.UP);
-    downLamp.classList.toggle('on', f.sig.DOWN);
+    upLamp.classList.toggle('on', !!sig.UP);
+    downLamp.classList.toggle('on', !!sig.DOWN);
     drum.setAttribute('transform', `rotate(${(-f.pos * 900) % 360})`);
-    topLamp.classList.toggle('on', f.sig.TOP);
-    botLamp.classList.toggle('on', f.sig.BOT);
-    eye.classList.toggle('on', f.sig.CAR);
-    remoteBtn.classList.toggle('on', f.sig.BTN);
-    remote.classList.toggle('pressed', f.sig.BTN);
+    topLamp.classList.toggle('on', !!sig.TOP);
+    botLamp.classList.toggle('on', !!sig.BOT);
+    eye.classList.toggle('on', !!sig.CAR);
+    remoteBtn.classList.toggle('on', !!sig.BTN);
+    remote.classList.toggle('pressed', !!sig.BTN);
   }
 
-  const WORDS: Record<Fail, [string, number, number]> = {
+  const fail = makeFail(root, {
     both: ['FZZZT', DOOR_X - 52, TOP + 6],
     overTop: ['SNAP!', DOOR_X - 46, TOP + 6],
     overBottom: ['CRUNCH', DOOR_X - 56, FLOOR - 50],
@@ -183,22 +165,7 @@ export function createScene(host: HTMLElement): Scene {
     noMove: ['…?', DOOR_X - 30, TOP + 40],
     stalled: ['…?', DOOR_X - 30, TOP + 40],
     wrongEnd: ['hm?', DOOR_X - 30, TOP + 40],
-  };
-
-  function fail(kind: Fail | null) {
-    root.dataset.fail = kind ?? '';
-    if (!kind) {
-      root.classList.remove('failing');
-      return;
-    }
-    const [word, x, y] = WORDS[kind];
-    bubbleText.textContent = word;
-    bubble.setAttribute('transform', `translate(${x} ${y})`);
-    // restart CSS animations
-    root.classList.remove('failing');
-    void root.getBoundingClientRect();
-    root.classList.add('failing');
-  }
+  });
 
   return { root, render, fail };
 }

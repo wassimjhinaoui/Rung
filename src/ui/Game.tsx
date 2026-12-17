@@ -1,0 +1,192 @@
+// The play screen: goal, machine, ladder, controls, results.
+import { useSignalEffect } from '@preact/signals';
+import { useEffect, useRef } from 'preact/hooks';
+import { ChevronLeft, Gauge, Play, RotateCcw, Skull, Square, Wrench } from 'lucide-preact';
+import { signalsFor } from '../sim/levels';
+import { caption, driveInput, driveResets, failKind, frame, goal, level, levelSave, mode, result, save } from '../state';
+import { dict, lang, sigText, t } from '../i18n';
+import {
+  cycleSpeed, goToGoal, leaveGame, nextGoal, nextLevel, pressDrive, resetScene, runTests, startDrive, stopDrive, stopRun,
+} from '../runner';
+import { SCENES, type Scene } from './scenes';
+import { Ladder } from './Ladder';
+import { Sheet, closeSheet } from './Sheet';
+import { StarRow } from './bits';
+
+export function Game() {
+  useSignalEffect(() => { document.body.dataset.mode = mode.value; });
+  useEffect(() => { resetScene(); return () => { delete document.body.dataset.mode; }; }, []);
+  return (
+    <div id="game">
+      <GoalBar />
+      <Stage />
+      <Ladder />
+      <Bar />
+      <ResultPanel />
+      <Sheet />
+    </div>
+  );
+}
+
+function GoalBar() {
+  const lv = level.value;
+  const ls = levelSave.value;
+  const g = dict.value.levels[lv.id];
+  const goalText = (g.goals as Record<string, { title: string; text: string }>)[goal.value.id];
+  return (
+    <header class="goalbar">
+      <button class="icon-btn back" aria-label={t('ui.menu')} onClick={() => leaveGame('menu')}><ChevronLeft size={22} /></button>
+      <span class="level-name">{g.name}</span>
+      <ol class="pips" aria-label={t('ui.levels')}>
+        {lv.goals.map((gg, i) => {
+          const gt = (g.goals as Record<string, { title: string }>)[gg.id];
+          return (
+            <li key={i}>
+              <button
+                aria-label={`${t('ui.goalOf', { n: i + 1, total: lv.goals.length })}: ${gt.title}`}
+                aria-current={i === ls.goal ? 'step' : undefined}
+                data-stars={ls.stars[i] || undefined}
+                disabled={i > ls.unlocked || mode.value !== 'edit'}
+                onClick={() => goToGoal(i)}
+              >
+                {i + 1}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      <h1 class="goal-title">{goalText.title}</h1>
+      <p class="goal-text">{goalText.text}</p>
+    </header>
+  );
+}
+
+/** The SVG scene is drawn imperatively for speed; signals push frames into it. */
+function Stage() {
+  const host = useRef<HTMLDivElement>(null);
+  const scene = useRef<Scene | null>(null);
+  const lv = level.value;
+  const l = lang.value;
+  useEffect(() => {
+    const groups = new Map(signalsFor(lv).map((s) => [s.id, s.group]));
+    const label = (id: string) => sigText(lv.id, id, groups.get(id) ?? 'relay').short;
+    scene.current = SCENES[lv.id](host.current!, label, dict.peek().levels[lv.id].name);
+    const f = frame.peek();
+    if (f) scene.current.render(f.view, f.sig);
+    scene.current.fail(failKind.peek());
+    return () => { scene.current?.root.remove(); scene.current = null; };
+  }, [lv.id, l]);
+  useSignalEffect(() => { const f = frame.value; if (f) scene.current?.render(f.view, f.sig); });
+  useSignalEffect(() => { const k = failKind.value; scene.current?.fail(k); });
+
+  const cap = caption.value;
+  return (
+    <div class={`stage stage-${lv.id}`}>
+      <div class="scene-host" ref={host} />
+      <div class={`caption${cap ? ' shown' : ''}`} aria-live="polite">
+        {cap && <><b>{cap.label}</b> {cap.text}</>}
+      </div>
+      {mode.value === 'drive' && <DriveControls />}
+    </div>
+  );
+}
+
+function DriveControls() {
+  const lv = level.value;
+  const inp = driveInput.value;
+  const labels = dict.value.levels[lv.id].drive as Record<string, string>;
+  const set = (id: string, v: boolean) => { driveInput.value = { ...driveInput.peek(), [id]: v }; };
+  return (
+    <div class="drive-controls">
+      {lv.machine.drive.controls.map((c) => {
+        if (c.kind === 'toggle') {
+          return (
+            <button key={c.id} class={`hw small toggle${inp[c.id] ? ' on' : ''}`} aria-pressed={!!inp[c.id]} onClick={() => set(c.id, !inp[c.id])}>
+              <span class="hw-led" />{labels[c.id]}
+            </button>
+          );
+        }
+        const hold = (v: boolean) => (e: Event) => { e.preventDefault(); pressDrive(c.id, v); };
+        const key = (v: boolean) => (e: KeyboardEvent) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) hold(v)(e); };
+        return (
+          <button key={c.id} class={`hw small hold hold-${c.id.toLowerCase()}${inp[c.id] ? ' on' : ''}`}
+            onPointerDown={hold(true)} onPointerUp={hold(false)} onPointerLeave={hold(false)} onPointerCancel={hold(false)}
+            onKeyDown={key(true)} onKeyUp={key(false)} onContextMenu={(e) => e.preventDefault()}>
+            {labels[c.id]}
+          </button>
+        );
+      })}
+      <button class="hw small" onClick={() => { driveInput.value = {}; driveResets.value++; }}>
+        <RotateCcw size={16} />{t('ui.reset')}
+      </button>
+    </div>
+  );
+}
+
+function Bar() {
+  const m = mode.value;
+  const sp = save.value.settings.speed;
+  return (
+    <footer class="bar">
+      <button class="hw speed" aria-label={`${t('ui.speed')} ${sp}×`} title={t('ui.speed')} onClick={cycleSpeed}>
+        <Gauge size={18} /><span>{sp}×</span>
+      </button>
+      <button class="hw drive" disabled={m === 'run'} onClick={() => { closeSheet(); m === 'drive' ? stopDrive() : startDrive(); }}>
+        <Wrench size={18} />
+        {m === 'drive' ? t('ui.backToEditing') : t('ui.testDrive')}
+      </button>
+      <button class={`hw run${m === 'run' ? ' stop' : ''}`} onClick={() => { closeSheet(); m === 'run' ? stopRun() : runTests(); }}>
+        {m === 'run' ? <Square size={16} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
+        {m === 'run' ? t('ui.stop') : t('ui.runTests')}
+      </button>
+    </footer>
+  );
+}
+
+function ResultPanel() {
+  const r = result.value;
+  const primary = useRef<HTMLButtonElement>(null);
+  useEffect(() => { primary.current?.focus(); }, [r]);
+  if (!r) return null;
+  const lv = level.value;
+  const d = dict.value.levels[lv.id];
+  const close = () => { result.value = null; resetScene(); };
+
+  if (r.kind === 'fail') {
+    const f = (d.fails as Record<string, { headline: string; hint: string }>)[r.fail];
+    return (
+      <div class="result fail" role="dialog" aria-live="assertive">
+        <p class="result-kicker">{t('ui.failedOf', { n: r.test + 1, total: r.of })}</p>
+        <h2>{f.headline}</h2>
+        {r.newDisaster && <p class="chip"><Skull size={14} />{t('ui.newDisaster')}</p>}
+        <details open={r.hintOpen}><summary>{t('ui.showHint')}</summary><p>{f.hint}</p></details>
+        <div class="result-actions">
+          <button class="hw" onClick={() => runTests()}>{t('ui.watchAgain')}</button>
+          <button class="hw run" ref={primary} onClick={close}>{t('ui.fixLadder')}</button>
+        </div>
+      </div>
+    );
+  }
+
+  const g = goal.value;
+  const n = g.scenarios.length;
+  const title = (d.goals as Record<string, { title: string }>)[g.id].title;
+  const tip = r.stars === 3
+    ? (r.contacts < g.par ? t('ui.tipLean') : t('ui.tipPar'))
+    : t('ui.tipOver', { par: g.par, n: r.contacts });
+  const heading = r.lastGoal ? (r.lastLevel ? t('ui.gameDone') : t('ui.levelDone', { level: d.name })) : t('ui.goalDone', { goal: title });
+  return (
+    <div class="result pass" role="dialog" aria-live="assertive">
+      <p class="result-kicker">{n === 1 ? t('ui.passedOne') : t('ui.passedAll', { n })} · {r.line}</p>
+      <h2>{heading}</h2>
+      <StarRow n={r.stars} big />
+      <p>{tip}</p>
+      <div class="result-actions">
+        <button class="hw" onClick={() => { result.value = null; }}>{t('ui.keepTuning')}</button>
+        {!r.lastGoal && <button class="hw run" ref={primary} onClick={nextGoal}>{t('ui.nextGoal')}</button>}
+        {r.lastGoal && !r.lastLevel && <button class="hw run" ref={primary} onClick={nextLevel}>{t('ui.nextLevel')}</button>}
+        {r.lastGoal && r.lastLevel && <button class="hw run" ref={primary} onClick={() => leaveGame('manual')}>{t('ui.manual')}</button>}
+      </div>
+    </div>
+  );
+}

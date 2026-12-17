@@ -1,12 +1,17 @@
 // The ladder editor, drawn as one SVG on a fixed grid so every wire,
 // contact and button lands on exact coordinates. It re-renders only when
-// the program changes or a signal flips.
+// the program changes or a live value flips.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
-import { countContacts, rungFlow, type Contact, type Rung as RungT, type Signals } from '../sim/ladder';
-import { GOALS, SIGNALS } from '../sim/levels';
-import { liveSig, mode, save, updateSave } from '../state';
-import { openSheet } from './Sheet';
+import { Share2, Trash2 } from 'lucide-preact';
+import { countContacts, rungFlow, type Coil, type Contact, type Rung as RungT } from '../sim/ladder';
+import { signalsFor, type SignalGroup } from '../sim/levels';
+import { confirmAsk, goal, level, levelSave, live, mode, toast, updateLevel, type Live } from '../state';
+import { sigText, t } from '../i18n';
+import { clearLadder, award } from '../runner';
+import { encode } from '../share';
+import { play } from '../feedback';
+import { openCoilSheet, openSheet } from './Sheet';
 
 // ---------- grid ----------
 const CW = 56;        // cell width: one contact or one "+" slot
@@ -17,7 +22,9 @@ const RAIL_L = 8;     // x of the left power rail
 const LEAD = 10;      // wire from rail to the first cell
 const HALF = 14;      // half width of a contact symbol (its terminals)
 const COIL_R = 15;
-const COIL_ROOM = 84; // space for the coil and its label at the right
+const BOX_W = 44;     // timer and counter boxes
+const COIL_ROOM = 88; // space for the coil and its label at the right
+const ADD_RUNG_H = 48;
 
 type Slot =
   | { rung: number; kind: 'row'; row: number; index: number }
@@ -27,15 +34,16 @@ type ContactSlot = Exclude<Slot, { kind: 'newRow' }>;
 
 // ---------- editing ----------
 function mutate(fn: (rungs: RungT[]) => void) {
-  updateSave((s) => {
+  updateLevel((s) => {
     fn(s.program);
     for (const r of s.program) r.rows = r.rows.filter((row, i) => i === 0 || row.length);
   });
+  play('place');
 }
 
 function addAt(slot: Slot) {
   openSheet({
-    title: 'Add a contact',
+    title: t('ui.addContact'),
     current: null,
     onPick: (c) => mutate((p) => {
       const r = p[slot.rung];
@@ -49,24 +57,41 @@ function addAt(slot: Slot) {
 function editAt(slot: ContactSlot, current: Contact) {
   const list = (p: RungT[]) => (slot.kind === 'row' ? p[slot.rung].rows[slot.row] : p[slot.rung].series);
   openSheet({
-    title: 'Change contact',
+    title: t('ui.changeContact'),
     current,
     onPick: (c) => mutate((p) => { list(p)[slot.index] = c; }),
     onRemove: () => mutate((p) => { list(p).splice(slot.index, 1); }),
   });
 }
 
-// ---------- layout ----------
-interface Layout {
-  rows: number;
-  /** x where parallel rows join */
-  joinX: number;
-  seriesSlots: number;
-  showSeriesAdd: boolean;
-  /** width the rung needs before the coil */
-  needed: number;
-  height: number;
+function editCoil(ri: number, current: Coil, canRemove: boolean) {
+  openCoilSheet({
+    title: t('ui.changeCoil'),
+    current,
+    onPick: (c) => mutate((p) => { p[ri].coil = c; }),
+    onRemove: canRemove ? () => mutate((p) => { p.splice(ri, 1); }) : undefined,
+  });
 }
+
+function addRung() {
+  openCoilSheet({
+    title: t('ui.newRung'),
+    current: null,
+    onPick: (c) => mutate((p) => { p.push({ coil: c, rows: [[]], series: [] }); }),
+  });
+}
+
+async function share() {
+  const url = location.href.split('#')[0] + encode(level.peek().id, levelSave.peek().program);
+  try {
+    if (navigator.share) await navigator.share({ title: 'Rung', url });
+    else { await navigator.clipboard.writeText(url); toast({ title: t('ui.shared'), text: url, icon: 'link' }); }
+    award('sharer');
+  } catch { /* cancelled */ }
+}
+
+// ---------- layout ----------
+interface Layout { rows: number; joinX: number; showSeriesAdd: boolean; needed: number; height: number }
 
 function layout(r: RungT): Layout {
   const branchCols = Math.max(...r.rows.map((row) => row.length + 1));
@@ -76,18 +101,24 @@ function layout(r: RungT): Layout {
   return {
     rows: r.rows.length,
     joinX,
-    seriesSlots,
     showSeriesAdd,
     needed: joinX + CW * seriesSlots + COIL_ROOM,
     height: RH * r.rows.length + BRANCH_H,
   };
 }
 
+const keyTap = (fn: () => void) => (e: KeyboardEvent) => {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); }
+};
+
 // ---------- component ----------
 export function Ladder() {
-  const program = save.value.program;
-  const sig = liveSig.value;
-  const locked = mode.value === 'run';
+  const lv = level.value;
+  const ls = levelSave.value;
+  const program = ls.program;
+  const lv_ = live.value;
+  const m = mode.value;
+  const locked = m === 'run';
   const host = useRef<HTMLDivElement>(null);
   const [avail, setAvail] = useState(340);
 
@@ -98,33 +129,55 @@ export function Ladder() {
     return () => ro.disconnect();
   }, []);
 
+  const groups = new Map(signalsFor(lv).map((s) => [s.id, s.group]));
+  const name = (id: string) => sigText(lv.id, id, groups.get(id) ?? 'relay');
+
   const count = countContacts(program);
   const layouts = program.map(layout);
   const width = Math.max(avail, ...layouts.map((l) => l.needed));
   const railR = width - 8;
-  const coilX = railR - 46;
+  const coilX = railR - 50;
   let y = 6;
-  const tops = layouts.map((l) => { const t = y; y += l.height + RUNG_GAP; return t; });
-  const height = y - RUNG_GAP + 6;
+  const tops = layouts.map((l) => { const top = y; y += l.height + RUNG_GAP; return top; });
+  const rungsEnd = y - RUNG_GAP;
+  const height = rungsEnd + (locked ? 6 : ADD_RUNG_H + 6);
 
   return (
-    <main class={`editor${sig ? ' running' : ''}${locked ? ' locked' : ''}`} aria-label="Ladder">
+    <main class={`editor${lv_ ? ' running' : ''}${locked ? ' locked' : ''}`} aria-label="Ladder">
       <div class="screen-head">
-        <span class={`status status-${mode.value}`}>
+        <span class={`status status-${m}`}>
           <span class="status-led" />
-          {mode.value === 'run' ? 'Running tests' : mode.value === 'drive' ? 'Test drive' : 'Editing'}
+          {m === 'run' ? t('ui.running') : m === 'drive' ? t('ui.testDrive') : t('ui.editing')}
         </span>
         <span class="readout">
-          {count} contact{count === 1 ? '' : 's'}<span class="par">best {GOALS[save.value.goal].par}</span>
+          {count === 1 ? t('ui.contact1') : t('ui.contacts', { n: count })}
+          <span class="par">{t('ui.best', { n: goal.value.par })}</span>
         </span>
+        {m === 'edit' && (
+          <span class="head-tools">
+            <button class="icon-btn" aria-label={t('ui.share')} title={t('ui.share')} onClick={share}><Share2 size={18} /></button>
+            <button class="icon-btn" aria-label={t('ui.resetLadder')} title={t('ui.resetLadder')}
+              onClick={() => { confirmAsk.value = { text: t('ui.resetLadderConfirm'), yes: t('ui.resetLadder'), danger: true, onYes: clearLadder }; }}>
+              <Trash2 size={18} />
+            </button>
+          </span>
+        )}
       </div>
       <div class="screen" ref={host}>
         <svg class="ladder" width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
-          <line class={`rail${sig ? ' live' : ''}`} x1={RAIL_L} y1={0} x2={RAIL_L} y2={height} />
-          <line class="rail" x1={railR} y1={0} x2={railR} y2={height} />
+          <line class={`rail${lv_ ? ' live' : ''}`} x1={RAIL_L} y1={0} x2={RAIL_L} y2={rungsEnd + 6} />
+          <line class="rail" x1={railR} y1={0} x2={railR} y2={rungsEnd + 6} />
           {program.map((r, ri) => (
-            <Rung key={ri} rung={r} ri={ri} top={tops[ri]} l={layouts[ri]} coilX={coilX} railR={railR} sig={sig} locked={locked} />
+            <Rung key={ri} rung={r} ri={ri} top={tops[ri]} l={layouts[ri]} coilX={coilX} railR={railR}
+              live={lv_} locked={locked} name={name} canRemove={program.length > 1} />
           ))}
+          {!locked && (
+            <g class="tap add-rung" role="button" tabIndex={0} aria-label={t('ui.addRung')} onClick={addRung} onKeyDown={keyTap(addRung)}>
+              <rect class="hit" x={RAIL_L} y={rungsEnd + 4} width={railR - RAIL_L} height={ADD_RUNG_H - 8} />
+              <rect class="frame" x={RAIL_L + 6} y={rungsEnd + 8} width={railR - RAIL_L - 12} height={ADD_RUNG_H - 16} rx={6} />
+              <text x={(RAIL_L + railR) / 2} y={rungsEnd + 8 + (ADD_RUNG_H - 16) / 2 + 4.5} text-anchor="middle">{t('ui.addRung')}</text>
+            </g>
+          )}
         </svg>
       </div>
     </main>
@@ -133,22 +186,22 @@ export function Ladder() {
 
 interface RungProps {
   rung: RungT; ri: number; top: number; l: Layout; coilX: number; railR: number;
-  sig: Signals | null; locked: boolean;
+  live: Live | null; locked: boolean; name: (id: string) => { name: string; short: string }; canRemove: boolean;
 }
 
-function Rung({ rung, ri, top, l, coilX, railR, sig, locked }: RungProps) {
-  const flow = sig ? rungFlow(rung, sig) : null;
-  const run = !!sig;
+function Rung({ rung, ri, top, l, coilX, railR, live: lv, locked, name, canRemove }: RungProps) {
+  const flow = lv ? rungFlow(rung, lv.sig, lv.prev) : null;
+  const run = !!lv;
   const rowY = (i: number) => top + RH * (i + 0.5);
   const cellX = (j: number) => RAIL_L + LEAD + CW * (j + 0.5);
   const y0 = rowY(0);
   const out: JSX.Element[] = [];
-  const wire = (x1: number, x2: number, y: number, live: boolean, key: string, dashed = false) =>
-    out.push(<line key={key} class={`wire${live ? ' live' : ''}${dashed ? ' open' : ''}`} x1={x1} y1={y} x2={x2} y2={y} />);
+  const wire = (x1: number, x2: number, y: number, on: boolean, key: string, dashed = false) =>
+    out.push(<line key={key} class={`wire${on ? ' live' : ''}${dashed ? ' open' : ''}`} x1={x1} y1={y} x2={x2} y2={y} />);
+  const coilName = name(rung.coil.target).name;
 
   const empty = rung.rows.every((r) => !r.length) && !rung.series.length;
 
-  // parallel rows
   rung.rows.forEach((row, i) => {
     const y = rowY(i);
     const rf = flow?.rows[i] ?? [];
@@ -156,101 +209,130 @@ function Rung({ rung, ri, top, l, coilX, railR, sig, locked }: RungProps) {
       wire(RAIL_L, l.joinX, y, false, `r${i}`, true);
     } else {
       let x = RAIL_L;
-      let live = run;
+      let on = run;
       row.forEach((_, j) => {
-        wire(x, cellX(j) - HALF, y, live, `r${i}w${j}`);
+        wire(x, cellX(j) - HALF, y, on, `r${i}w${j}`);
         x = cellX(j) + HALF;
-        live = !!rf[j];
+        on = !!rf[j];
       });
-      wire(x, l.joinX, y, live, `r${i}end`);
+      wire(x, l.joinX, y, on, `r${i}end`);
     }
     if (i > 0) {
-      // branch ends: join the rail on the left is implicit; join on the right
       out.push(<line key={`j${i}`} class={`wire${flow?.join ? ' live' : ''}`} x1={l.joinX} y1={rowY(i - 1)} x2={l.joinX} y2={y} />);
     }
     row.forEach((c, j) => out.push(
-      <ContactSym key={`r${i}c${j}`} c={c} x={cellX(j)} y={y} sig={sig}
+      <ContactSym key={`r${i}c${j}`} c={c} x={cellX(j)} y={y} live={lv} label={name(c.sig)}
         powered={run && (j === 0 || !!rf[j - 1])} passes={!!rf[j]} locked={locked}
         onTap={() => editAt({ rung: ri, kind: 'row', row: i, index: j }, c)} />,
     ));
     out.push(
       <AddSlot key={`r${i}add`} x={cellX(row.length)} y={y} hidden={locked}
-        label={`Add a contact to ${i === 0 ? 'the rung' : `branch ${i + 1}`} of ${SIGNALS[rung.coil].name}`}
+        label={`${t('ui.addContact')}: ${coilName}`}
         onTap={() => addAt({ rung: ri, kind: 'row', row: i, index: row.length })} />,
     );
   });
 
-  if (empty && !locked) {
-    out.push(<text key="hint" class="hint" x={cellX(1) - CW / 2 + 6} y={y0 - 12}>tap + to add a contact</text>);
+  if (empty && !locked && ri === 0) {
+    out.push(<text key="hint" class="hint" x={cellX(1) - CW / 2 + 6} y={y0 - 12}>{t('ui.tapToAdd')}</text>);
   }
 
-  // series part, from the join to the coil
   const sx = (k: number) => l.joinX + CW * (k + 0.5);
   let x = l.joinX;
-  let live = !!flow?.join;
+  let on = !!flow?.join;
   rung.series.forEach((c, k) => {
-    wire(x, sx(k) - HALF, y0, live, `s${k}w`);
+    wire(x, sx(k) - HALF, y0, on, `s${k}w`);
     out.push(
-      <ContactSym key={`s${k}`} c={c} x={sx(k)} y={y0} sig={sig}
-        powered={live} passes={!!flow?.series[k]} locked={locked}
+      <ContactSym key={`s${k}`} c={c} x={sx(k)} y={y0} live={lv} label={name(c.sig)}
+        powered={on} passes={!!flow?.series[k]} locked={locked}
         onTap={() => editAt({ rung: ri, kind: 'series', index: k }, c)} />,
     );
     x = sx(k) + HALF;
-    live = !!flow?.series[k];
+    on = !!flow?.series[k];
   });
-  wire(x, coilX - COIL_R, y0, !!flow?.coil, 'tocoil');
+  const box = rung.coil.kind === 'ton' || rung.coil.kind === 'ctu';
+  const coilL = box ? coilX - BOX_W / 2 : coilX - COIL_R;
+  const coilRt = box ? coilX + BOX_W / 2 : coilX + COIL_R;
+  wire(x, coilL, y0, !!flow?.coil, 'tocoil');
   if (l.showSeriesAdd) {
     out.push(
       <AddSlot key="sadd" x={sx(rung.series.length)} y={y0} hidden={locked}
-        label={`Add a contact after the branches of ${SIGNALS[rung.coil].name}`}
+        label={`${t('ui.addContact')}: ${coilName}`}
         onTap={() => addAt({ rung: ri, kind: 'series', index: rung.series.length })} />,
     );
   }
-
-  // coil and the wire to the right rail
-  wire(coilX + COIL_R, railR, y0, !!flow?.coil, 'fromcoil');
+  wire(coilRt, railR, y0, !!flow?.coil, 'fromcoil');
   out.push(
-    <g key="coil" class={`coil${flow?.coil ? ' on' : ''}`}>
-      <circle cx={coilX} cy={y0} r={COIL_R} />
-      <text x={coilX} y={y0 + COIL_R + 15} text-anchor="middle">{SIGNALS[rung.coil].name}</text>
-    </g>,
+    <CoilSym key="coil" coil={rung.coil} x={coilX} y={y0} on={!!flow?.coil} done={!!lv?.sig[rung.coil.target]}
+      live={lv} label={name(rung.coil.target).short} locked={locked} onTap={() => editCoil(ri, rung.coil, canRemove)} />,
   );
 
-  // "+ branch": a dashed stub under the rung
   const by = top + RH * l.rows + BRANCH_H / 2 - 4;
   if (!locked) {
+    const add = () => addAt({ rung: ri, kind: 'newRow' });
     out.push(
-      <g key="branch" class="tap branch" role="button" tabIndex={0} aria-label={`Add a parallel branch to ${SIGNALS[rung.coil].name}`}
-        onClick={() => addAt({ rung: ri, kind: 'newRow' })} onKeyDown={keyTap(() => addAt({ rung: ri, kind: 'newRow' }))}>
+      <g key="branch" class="tap branch" role="button" tabIndex={0} aria-label={`${t('ui.addBranch')}: ${coilName}`}
+        onClick={add} onKeyDown={keyTap(add)}>
         <rect class="hit" x={RAIL_L} y={by - BRANCH_H / 2} width={150} height={BRANCH_H} />
         <line class="wire open" x1={RAIL_L} y1={by} x2={RAIL_L + LEAD + 18} y2={by} />
-        <text x={RAIL_L + LEAD + 26} y={by + 4.5}>+ branch</text>
+        <text x={RAIL_L + LEAD + 26} y={by + 4.5}>{t('ui.addBranch')}</text>
       </g>,
     );
   }
 
-  return <g class="rung" aria-label={`Rung ${ri + 1}: ${SIGNALS[rung.coil].name}`}>{out}</g>;
+  return <g class="rung" aria-label={`${ri + 1}: ${coilName}`}>{out}</g>;
 }
 
-const keyTap = (fn: () => void) => (e: KeyboardEvent) => {
-  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); }
-};
-
-function ContactSym({ c, x, y, sig, powered, passes, locked, onTap }: {
-  c: Contact; x: number; y: number; sig: Signals | null; powered: boolean; passes: boolean; locked: boolean; onTap(): void;
+function ContactSym({ c, x, y, live: lv, label, powered, passes, locked, onTap }: {
+  c: Contact; x: number; y: number; live: Live | null; label: { name: string; short: string };
+  powered: boolean; passes: boolean; locked: boolean; onTap(): void;
 }) {
-  const conducting = !!sig && sig[c.sig] !== c.nc;
-  const label = `${c.nc ? 'Not ' : ''}${SIGNALS[c.sig].name}`;
+  const v = !!lv?.sig[c.sig];
+  const conducting = !!lv && (c.kind === 'nc' ? !v : c.kind === 'rise' ? v && !lv.prev[c.sig] : v);
+  const aria = `${t(`contactKinds.${c.kind}`)}: ${label.name}`;
   return (
-    <g class={`contact tap${conducting ? ' conducting' : ''}`} role="button" tabIndex={locked ? -1 : 0} aria-label={label}
+    <g class={`contact tap${conducting ? ' conducting' : ''}`} role="button" tabIndex={locked ? -1 : 0} aria-label={aria}
       aria-disabled={locked} onClick={locked ? undefined : onTap} onKeyDown={locked ? undefined : keyTap(onTap)}>
       <rect class="hit" x={x - CW / 2} y={y - RH / 2} width={CW} height={RH} />
       <rect class="focus-ring" x={x - CW / 2 + 3} y={y - 20} width={CW - 6} height={RH - 8} rx={6} />
       <line class={`wire${powered ? ' live' : ''}`} x1={x - HALF} y1={y} x2={x - 6} y2={y} />
       <line class={`wire${passes ? ' live' : ''}`} x1={x + 6} y1={y} x2={x + HALF} y2={y} />
       <path class="plate" d={`M${x - 6} ${y - 11}V${y + 11}M${x + 6} ${y - 11}V${y + 11}`} />
-      {c.nc && <path class="plate" d={`M${x - 10} ${y + 10}L${x + 10} ${y - 10}`} />}
-      <text x={x} y={y + 25} text-anchor="middle">{SIGNALS[c.sig].short}</text>
+      {c.kind === 'nc' && <path class="plate" d={`M${x - 10} ${y + 10}L${x + 10} ${y - 10}`} />}
+      {c.kind === 'rise' && <path class="plate thin" d={`M${x} ${y + 7}V${y - 7}M${x - 3.5} ${y - 3}L${x} ${y - 7}L${x + 3.5} ${y - 3}`} />}
+      <text x={x} y={y + 25} text-anchor="middle">{label.short}</text>
+    </g>
+  );
+}
+
+const COIL_LETTER: Partial<Record<Coil['kind'], string>> = { set: 'S', reset: 'R' };
+
+function CoilSym({ coil, x, y, on, done, live: lv, label, locked, onTap }: {
+  coil: Coil; x: number; y: number; on: boolean; done: boolean; live: Live | null; label: string; locked: boolean; onTap(): void;
+}) {
+  const box = coil.kind === 'ton' || coil.kind === 'ctu';
+  let readout = '';
+  if (coil.kind === 'ton') readout = lv ? `${(lv.acc[coil.target] ?? 0).toFixed(1)}/${coil.preset}s` : `${coil.preset}s`;
+  if (coil.kind === 'ctu') readout = lv ? `${lv.count[coil.target] ?? 0}/${coil.preset}` : `= ${coil.preset}`;
+  const lit = box ? done : coil.kind === 'out' ? on : on;
+  return (
+    <g class={`coil tap ${coil.kind}${lit ? ' on' : ''}${box && on ? ' timing' : ''}`} role="button" tabIndex={locked ? -1 : 0}
+      aria-label={`${t(`coils.${coil.kind}`)}: ${label}`} aria-disabled={locked}
+      onClick={locked ? undefined : onTap} onKeyDown={locked ? undefined : keyTap(onTap)}>
+      <rect class="hit" x={x - 40} y={y - RH / 2} width={80} height={RH} />
+      <rect class="focus-ring" x={x - 38} y={y - 26} width={76} height={RH - 4} rx={6} />
+      {box ? (
+        <>
+          <rect class="shape" x={x - BOX_W / 2} y={y - 16} width={BOX_W} height={32} rx={4} />
+          <text class="kind" x={x} y={y - 3} text-anchor="middle">{coil.kind.toUpperCase()}</text>
+          <text class="val" x={x} y={y + 10} text-anchor="middle">{readout}</text>
+        </>
+      ) : (
+        <>
+          <circle class="shape" cx={x} cy={y} r={COIL_R} />
+          {COIL_LETTER[coil.kind] && <text class="kind" x={x} y={y + 4.5} text-anchor="middle">{COIL_LETTER[coil.kind]}</text>}
+        </>
+      )}
+      <text class="name" x={x} y={y + (box ? 30 : COIL_R + 15)} text-anchor="middle">{label}</text>
     </g>
   );
 }
@@ -265,3 +347,5 @@ function AddSlot({ x, y, hidden, label, onTap }: { x: number; y: number; hidden:
     </g>
   );
 }
+
+export type { SignalGroup };

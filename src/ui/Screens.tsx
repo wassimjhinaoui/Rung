@@ -1,0 +1,326 @@
+// Menu, level map, manual and settings.
+import type { ComponentChildren } from 'preact';
+import {
+  BookOpen, Check, ChevronLeft, ChevronRight, Lock, Map as MapIcon, Settings as Cog, Skull, Trophy,
+} from 'lucide-preact';
+import { ALL_BLOCKS, DISASTERS, LEVELS, levelIndex, levelTeaching, signalsFor, type BlockId, type LevelId } from '../sim/levels';
+import { confirmAsk, freshSave, manualTab, save, screen, updateSave, type ManualTab, type Speed } from '../state';
+import { dict, lang, setLang, sigText, t, type Lang } from '../i18n';
+import { openLevel } from '../runner';
+import { play } from '../feedback';
+import { Progress, StarRow } from './bits';
+
+const done = (id: LevelId) => save.value.levels[id].stars.filter(Boolean).length;
+const unlocked = (id: LevelId) => levelIndex(id) <= save.value.unlockedLevel;
+
+function Page({ title, children, back = 'menu' }: { title: string; children: ComponentChildren; back?: 'menu' | 'levels' }) {
+  return (
+    <div class="page">
+      <header class="page-head">
+        <button class="icon-btn" aria-label={t('ui.back')} onClick={() => { screen.value = back; }}><ChevronLeft size={22} /></button>
+        <h1>{title}</h1>
+      </header>
+      <div class="page-body">{children}</div>
+    </div>
+  );
+}
+
+// ---------- menu ----------
+/** where "Continue" goes: the first unfinished goal, else the last level you opened */
+function nextUp(): { level: LevelId; goal: number } {
+  const s = save.value;
+  for (const l of LEVELS) {
+    if (!unlocked(l.id)) break;
+    const i = l.goals.findIndex((_, gi) => !s.levels[l.id].stars[gi]);
+    if (i >= 0) return { level: l.id, goal: i };
+  }
+  return { level: s.current, goal: s.levels[s.current].goal };
+}
+
+export function Menu() {
+  const nu = nextUp();
+  const lv = LEVELS[levelIndex(nu.level)];
+  const d = dict.value.levels[nu.level];
+  const goalTitle = (d.goals as Record<string, { title: string }>)[lv.goals[nu.goal].id].title;
+  const fresh = LEVELS.every((l) => !save.value.levels[l.id].stars.some(Boolean));
+  const go = () => {
+    updateSave((s) => { s.levels[nu.level].goal = Math.max(s.levels[nu.level].goal, 0); if (nu.goal <= s.levels[nu.level].unlocked) s.levels[nu.level].goal = nu.goal; });
+    openLevel(nu.level);
+  };
+  return (
+    <div class="menu">
+      <div class="menu-top">
+        <LangSwitch />
+      </div>
+      <div class="brand" aria-label="Rung">
+        <svg class="brand-rails" viewBox="0 0 320 120" aria-hidden="true">
+          <path class="rail" d="M8 0V120M312 0V120" />
+          <path class="rung-line live" d="M8 60H120" />
+          <path class="plate live" d="M120 46V74M136 46V74" />
+          <path class="rung-line" d="M136 60H250" />
+          <circle class="coil" cx="268" cy="60" r="16" />
+          <path class="rung-line" d="M284 60H312" />
+        </svg>
+        <h1 class="wordmark">Rung</h1>
+      </div>
+      <p class="tagline">{t('ui.tagline')}</p>
+
+      <button class="continue" onClick={go}>
+        <span class="continue-kicker">{fresh ? t('ui.start') : t('ui.continue')} · {t('ui.level', { n: levelIndex(nu.level) + 1 })}</span>
+        <span class="continue-title">{d.name}</span>
+        <span class="continue-goal">{t('ui.goalOf', { n: nu.goal + 1, total: lv.goals.length })}: {goalTitle}</span>
+        <Progress done={done(nu.level)} total={lv.goals.length} />
+        <ChevronRight class="continue-arrow" size={26} />
+      </button>
+
+      <nav class="menu-nav">
+        <MenuLink icon={<MapIcon size={20} />} label={t('ui.levels')} onClick={() => { screen.value = 'levels'; }} />
+        <MenuLink icon={<BookOpen size={20} />} label={t('ui.manual')} onClick={() => { screen.value = 'manual'; }}
+          meta={`${save.value.disasters.length} ${t('ui.manualTabs.disasters').toLowerCase()}`} />
+        <MenuLink icon={<Cog size={20} />} label={t('ui.settings')} onClick={() => { screen.value = 'settings'; }} />
+      </nav>
+    </div>
+  );
+}
+
+function MenuLink({ icon, label, meta, onClick }: { icon: ComponentChildren; label: string; meta?: string; onClick(): void }) {
+  return (
+    <button class="menu-link" onClick={() => { play('tap'); onClick(); }}>
+      {icon}<span>{label}</span>{meta && <small>{meta}</small>}<ChevronRight size={18} class="chev" />
+    </button>
+  );
+}
+
+function LangSwitch() {
+  const opts: [Lang, string][] = [['en', 'EN'], ['fr', 'FR']];
+  return (
+    <div class="seg small" role="radiogroup" aria-label={t('ui.lang')}>
+      {opts.map(([l, label]) => (
+        <button key={l} role="radio" aria-checked={lang.value === l} class={lang.value === l ? 'on' : ''} onClick={() => setLang(l)}>{label}</button>
+      ))}
+    </div>
+  );
+}
+
+// ---------- level map ----------
+export function Levels() {
+  return (
+    <Page title={t('ui.levels')}>
+      <ol class="level-list">
+        {LEVELS.map((l, i) => {
+          const d = dict.value.levels[l.id];
+          const open = unlocked(l.id);
+          const ls = save.value.levels[l.id];
+          const stars = ls.stars.reduce((a, b) => a + (b || 0), 0);
+          return (
+            <li key={l.id}>
+              <button class={`level-card${open ? '' : ' locked'}`} disabled={!open} onClick={() => openLevel(l.id)}>
+                <span class="level-num">{open ? i + 1 : <Lock size={18} />}</span>
+                <span class="level-main">
+                  <span class="level-title">{d.name}</span>
+                  <span class="level-blurb">{open ? d.blurb : t('ui.lockedHint', { level: dict.value.levels[LEVELS[i - 1].id].name })}</span>
+                  {open && (
+                    <span class="level-meta">
+                      <Progress done={done(l.id)} total={l.goals.length} />
+                      <span>{t('ui.progress', { done: done(l.id), total: l.goals.length })}</span>
+                      <span class="star-count" aria-label={t('ui.stars', { n: stars, max: l.goals.length * 3 })}>
+                        <StarRow n={stars ? 1 : 0} max={1} />{stars}/{l.goals.length * 3}
+                      </span>
+                    </span>
+                  )}
+                  <span class="chips">
+                    <small>{t('ui.newBlocks')}:</small>
+                    {l.teaches.map((b) => <span key={b} class="chip">{open ? dict.value.blocks[b].name : '???'}</span>)}
+                  </span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </Page>
+  );
+}
+
+// ---------- manual ----------
+function BlockIcon({ b }: { b: BlockId }) {
+  const paths: Record<BlockId, preact.JSX.Element> = {
+    contact: <path d="M0 20H18M30 20H48M18 8V32M30 8V32" />,
+    nc: <path d="M0 20H18M30 20H48M18 8V32M30 8V32M14 32L34 8" />,
+    rise: <path d="M0 20H18M30 20H48M18 8V32M30 8V32M24 27V13M20 17L24 13L28 17" />,
+    coil: <><path d="M0 20H12M36 20H48" /><circle cx="24" cy="20" r="12" /></>,
+    latch: <><path d="M0 20H12M36 20H48" /><circle cx="24" cy="20" r="12" /><text x="24" y="25" text-anchor="middle">S</text></>,
+    branch: <path d="M0 12H48M6 12V30H42V12" />,
+    relay: <><path d="M0 20H12M36 20H48" /><circle cx="24" cy="20" r="12" /><text x="24" y="24" text-anchor="middle" class="sm">M1</text></>,
+    timer: <><path d="M0 20H8M40 20H48" /><rect x="8" y="8" width="32" height="24" rx="3" /><text x="24" y="24" text-anchor="middle" class="sm">TON</text></>,
+    counter: <><path d="M0 20H8M40 20H48" /><rect x="8" y="8" width="32" height="24" rx="3" /><text x="24" y="24" text-anchor="middle" class="sm">CTU</text></>,
+  };
+  return <svg class="block-icon" viewBox="0 0 48 40" aria-hidden="true">{paths[b]}</svg>;
+}
+
+const TABS: ManualTab[] = ['blocks', 'machines', 'disasters', 'achievements'];
+
+export function Manual() {
+  const tab = manualTab.value;
+  return (
+    <Page title={t('ui.manual')}>
+      <div class="tabs" role="tablist">
+        {TABS.map((k) => (
+          <button key={k} role="tab" aria-selected={tab === k} class={tab === k ? 'on' : ''} onClick={() => { manualTab.value = k; }}>
+            {t(`ui.manualTabs.${k}`)}
+          </button>
+        ))}
+      </div>
+      {tab === 'blocks' && <Blocks />}
+      {tab === 'machines' && <Machines />}
+      {tab === 'disasters' && <Disasters />}
+      {tab === 'achievements' && <Achievements />}
+    </Page>
+  );
+}
+
+function Blocks() {
+  return (
+    <ul class="entries">
+      {ALL_BLOCKS.map((b) => {
+        const lvl = levelTeaching(b);
+        const open = unlocked(lvl.id);
+        const d = dict.value.blocks[b];
+        return (
+          <li key={b} class={`entry${open ? '' : ' locked'}`}>
+            <BlockIcon b={b} />
+            <div>
+              <h3>{open ? d.name : '???'}</h3>
+              <p>{open ? d.body : t('ui.unlocksAt', { n: levelIndex(lvl.id) + 1, level: dict.value.levels[lvl.id].name })}</p>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Machines() {
+  return (
+    <div class="machines">
+      {LEVELS.map((l, i) => {
+        const d = dict.value.levels[l.id];
+        if (!unlocked(l.id)) {
+          return <section key={l.id} class="entry locked"><Lock size={20} /><div><h3>???</h3><p>{t('ui.unlocksAt', { n: i + 1, level: '???' })}</p></div></section>;
+        }
+        return (
+          <section key={l.id} class="machine">
+            <h3>{d.name}</h3>
+            <p class="muted">{d.blurb}</p>
+            <dl>
+              {signalsFor(l).filter((s) => s.group === 'input' || s.group === 'output').map((s) => {
+                const st = sigText(l.id, s.id, s.group);
+                return (
+                  <div key={s.id}>
+                    <dt><span class={`dot ${s.group}`} />{st.name}</dt>
+                    <dd>{t(`ui.groups.${s.group}`)}: {st.on}.</dd>
+                  </div>
+                );
+              })}
+            </dl>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+function Disasters() {
+  const have = new Set(save.value.disasters);
+  const total = LEVELS.reduce((n, l) => n + DISASTERS[l.id].length, 0);
+  return (
+    <div>
+      <p class="muted count-line"><Skull size={16} />{t('ui.found', { n: have.size, total })}</p>
+      {LEVELS.filter((l) => unlocked(l.id)).map((l) => {
+        const fails = dict.value.levels[l.id].fails as Record<string, { headline: string }>;
+        return (
+          <section key={l.id} class="disaster-group">
+            <h3>{dict.value.levels[l.id].name}</h3>
+            <ul class="disasters">
+              {DISASTERS[l.id].map((code) => {
+                const got = have.has(`${l.id}:${code}`);
+                return (
+                  <li key={code} class={got ? 'got' : ''}>
+                    {got ? <Skull size={16} /> : <span class="q">?</span>}
+                    <span>{got ? fails[code].headline : t('ui.notFound')}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+function Achievements() {
+  const have = new Set(save.value.achievements);
+  const list = Object.entries(dict.value.achievements);
+  return (
+    <div>
+      <p class="muted count-line"><Trophy size={16} />{t('ui.found', { n: have.size, total: list.length })}</p>
+      <ul class="entries">
+        {list.map(([id, a]) => (
+          <li key={id} class={`entry ach${have.has(id) ? ' got' : ''}`}>
+            <span class="ach-icon">{have.has(id) ? <Trophy size={22} /> : <Lock size={18} />}</span>
+            <div><h3>{a.name}</h3><p>{a.desc}</p></div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// ---------- settings ----------
+export function Settings() {
+  const st = save.value.settings;
+  const set = (patch: Partial<typeof st>) => updateSave((s) => { Object.assign(s.settings, patch); });
+  return (
+    <Page title={t('ui.settings')}>
+      <div class="settings">
+        <Row label={t('ui.lang')}>
+          <div class="seg" role="radiogroup" aria-label={t('ui.lang')}>
+            {([['en', 'English'], ['fr', 'Français']] as [Lang, string][]).map(([l, label]) => (
+              <button key={l} role="radio" aria-checked={lang.value === l} class={lang.value === l ? 'on' : ''} onClick={() => setLang(l)}>{label}</button>
+            ))}
+          </div>
+        </Row>
+        <Row label={t('ui.defaultSpeed')}>
+          <div class="seg" role="radiogroup" aria-label={t('ui.defaultSpeed')}>
+            {([1, 2, 4] as Speed[]).map((s) => (
+              <button key={s} role="radio" aria-checked={st.speed === s} class={st.speed === s ? 'on' : ''} onClick={() => set({ speed: s })}>{s}×</button>
+            ))}
+          </div>
+        </Row>
+        <Row label={t('ui.sound')}><Toggle on={st.sound} onChange={(v) => { set({ sound: v }); if (v) play('tap'); }} label={t('ui.sound')} /></Row>
+        <Row label={t('ui.haptics')}><Toggle on={st.haptics} onChange={(v) => set({ haptics: v })} label={t('ui.haptics')} /></Row>
+        <button class="remove" onClick={() => {
+          confirmAsk.value = {
+            text: t('ui.resetProgressConfirm'), yes: t('ui.erase'), danger: true,
+            onYes: () => { const keep = save.peek().settings; const f = freshSave(); f.settings = keep; save.value = f; },
+          };
+        }}>{t('ui.resetProgress')}</button>
+        <p class="muted about">{t('ui.about')}</p>
+      </div>
+    </Page>
+  );
+}
+
+function Row({ label, children }: { label: string; children: ComponentChildren }) {
+  return <div class="set-row"><span>{label}</span>{children}</div>;
+}
+
+function Toggle({ on, onChange, label }: { on: boolean; onChange(v: boolean): void; label: string }) {
+  return (
+    <button class={`toggle-sw${on ? ' on' : ''}`} role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}>
+      <span class="knob">{on && <Check size={12} />}</span>
+      <span class="sr">{on ? t('ui.on') : t('ui.off')}</span>
+    </button>
+  );
+}
