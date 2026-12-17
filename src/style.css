@@ -832,3 +832,6 @@ kbd {
 .scene.failing[data-fail='short'] .contactor, .scene.failing[data-fail='gapShort'] .contactor, .scene.failing[data-fail='jolt'] .contactor { animation: shake .07s linear 10; }
 @media (prefers-reduced-motion: reduce) { .scene .bigmotor.on { animation: none; } }
 .new-badge { display: inline-block; vertical-align: middle; margin-left: var(--s2); padding: 3px 9px; border-radius: var(--r-pill); background: var(--ink); color: #fff; font: 800 12px/1.2 var(--font-body); }
+/* long level names (French) stay on one line next to the goal dots */
+.goalbar .back { min-width: 0; max-width: 100%; }
+.goalbar .back span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -57,7 +57,7 @@ export function starterScene(host: HTMLElement, label: Label, aria: string): Sce
   const kd = contactor(CAB.x + 98, 'KD');
 
   // overload relay below the main contactor: a red flag pops out on a trip
-  const ol = el('g', { class: 'olrelay', transform: `translate(${CAB.x + 22} ${CAB.y + 80})` }, root);
+  const ol = el('g', { class: 'olrelay', transform: `translate(${CAB.x + 21} ${CAB.y + 80})` }, root);
   el('rect', { x: -15, y: 0, width: 30, height: 18, rx: 3, fill: '#5d6765' }, ol);
   el('rect', { x: -6, y: 5, width: 12, height: 8, rx: 1, class: 'flag' }, ol);
   el('text', { x: 0, y: 30, 'text-anchor': 'middle', class: 'tag' }, ol).textContent = label('OL');
@@ -72,8 +72,8 @@ export function starterScene(host: HTMLElement, label: Label, aria: string): Sce
     el('text', { y: 24, 'text-anchor': 'middle', class: 'tag' }, g).textContent = label(id);
     return { g, b, lit };
   };
-  const start = button(CAB.x + 64, 'START', 'g');
-  const stop = button(CAB.x + 98, 'STOP', 'r');
+  const start = button(CAB.x + 66, 'START', 'g');
+  const stop = button(CAB.x + 102, 'STOP', 'r');
 
   // motor: finned body, terminal box showing how it is wired
   const motor = el('g', { class: 'bigmotor' }, root);
