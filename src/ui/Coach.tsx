@@ -27,7 +27,7 @@ export const coachStep = computed(() => {
 // report each guide step the first time it is reached in this visit, so the
 // dashboard can show where new players stop
 // (started after load: Coach and Sheet import each other)
-let reported = 0;
+let reported = -1;
 setTimeout(() => effect(() => {
   const step = coachStep.value;
   if (step > reported) { reported = step; track('coach', { step }); }

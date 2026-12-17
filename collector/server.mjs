@@ -113,7 +113,7 @@ function perPlayer() {
     if (!p) {
       p = { anon: r.anon, first: r.received, last: r.received, sids: new Set(), active: 0, lastT: null, lastSid: null,
         country: null, vw: null, lang: null, runs: 0, passes: 0, fails: 0, hints: 0, drives: 0, manual: 0, shares: 0, codes: 0,
-        guide: null, guideStep: 0, reached: null, passed: new Set(), cur: null, events: [] };
+        guide: null, guideStep: -1, reached: null, passed: new Set(), cur: null, events: [] };
       players.set(r.anon, p);
     }
     const props = JSON.parse(r.props);
@@ -189,7 +189,7 @@ function summary() {
   const players = list.map((p) => ({
     no: p.no, first: p.first, last: p.last, sessions: p.sids.size, active: Math.round(p.active / 1000),
     country: p.country, vw: p.vw, lang: p.lang, runs: p.runs, passes: p.passes, fails: p.fails, hints: p.hints,
-    drives: p.drives, manual: p.manual, guide: p.guide, reached: p.reached, reachedPassed: p.reached ? p.passed.has(p.reached.join(':')) : false,
+    drives: p.drives, manual: p.manual, guide: p.guide, guideStep: p.guideStep, reached: p.reached, reachedPassed: p.reached ? p.passed.has(p.reached.join(':')) : false,
     goalsPassed: p.passed.size, finished: p.passed.has(lastGoal),
   }));
   // a readable log of what people did, newest first
@@ -215,6 +215,7 @@ function summary() {
       manual: players.filter((p) => p.manual).length,
       share: list.filter((p) => p.shares).length,
       code: list.filter((p) => p.codes).length,
+      guideSeen: list.filter((p) => p.guideStep >= 0).length,
       guidePlus: list.filter((p) => p.guideStep >= 1).length,
       guidePicked: list.filter((p) => p.guideStep >= 2).length,
       guideDone: players.filter((p) => p.guide === 'finished').length,
