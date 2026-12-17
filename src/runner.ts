@@ -26,6 +26,8 @@ function show(f: Frame, isLive = true) {
     if (!isLive) { if (live.peek()) live.value = null; return; }
     const next: Live = { sig: f.sig, prev: f.prev, acc: round(f.acc), count: f.count };
     const cur = live.peek();
+    // a relay click whenever one of the machine's outputs switches
+    if (cur && level.peek().machine.outputs.some((o) => !!cur.sig[o] !== !!next.sig[o])) sfx('relay');
     if (!cur || !same(cur.sig, next.sig) || !same(cur.prev, next.prev) || !same(cur.acc, next.acc) || !same(cur.count, next.count)) {
       live.value = next;
     }
@@ -121,6 +123,7 @@ export async function runTests() {
     mode.value = 'run';
   });
   award('firstRun');
+  sfx('power');
   if (speed() === 4) award('speedy');
   const scen = dict.peek().levels[l.id].scenarios as Record<string, string>;
   try {
