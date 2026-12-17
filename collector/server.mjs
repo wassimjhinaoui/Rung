@@ -93,46 +93,135 @@ function limited(ip) {
 }
 
 // ---------- summary ----------
+const LABELS = JSON.parse(readFileSync(new URL('./labels.json', import.meta.url), 'utf8'));
+const LEVEL_ORDER = Object.keys(LABELS);
+const rank = (lv, g) => (LEVEL_ORDER.indexOf(lv) + 1) * 100 + g; // later goals rank higher
+const IDLE_CAP = 120_000; // a gap longer than 2 min between events counts as 2 min: the tab was left open
+const median = (a) => {
+  if (!a.length) return null;
+  const s = [...a].sort((x, y) => x - y), m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+
+/** Everything per player, built from the raw events in time order. Fine for thousands of players. */
+function perPlayer() {
+  const rows = db.prepare(`SELECT anon, sid, e, t, received, props, country, vw, lang FROM events ORDER BY anon, t`).all();
+  const players = new Map();
+  for (const r of rows) {
+    let p = players.get(r.anon);
+    if (!p) {
+      p = { anon: r.anon, first: r.received, last: r.received, sids: new Set(), active: 0, lastT: null, lastSid: null,
+        country: null, vw: null, lang: null, runs: 0, passes: 0, fails: 0, hints: 0, drives: 0, manual: 0, shares: 0,
+        guide: null, reached: null, passed: new Set(), cur: null, events: [] };
+      players.set(r.anon, p);
+    }
+    const props = JSON.parse(r.props);
+    p.first = Math.min(p.first, r.received);
+    p.last = Math.max(p.last, r.received);
+    p.sids.add(r.sid);
+    if (p.lastSid === r.sid && p.lastT != null) p.active += Math.min(IDLE_CAP, Math.max(0, r.t - p.lastT));
+    p.lastSid = r.sid; p.lastT = r.t;
+    p.country = r.country ?? p.country; p.vw = r.vw ?? p.vw; p.lang = r.lang ?? p.lang;
+    const key = props.level != null && props.goal != null ? `${props.level}:${props.goal}` : null;
+    if (key && LEVEL_ORDER.includes(props.level) && (!p.reached || rank(props.level, props.goal) > rank(...p.reached))) p.reached = [props.level, props.goal];
+    if (r.e === 'run') { p.runs++; if (props.pass) { p.passes++; p.passed.add(key); } else p.fails++; }
+    if (r.e === 'hint') p.hints++;
+    if (r.e === 'drive') p.drives++;
+    if (r.e === 'share') p.shares++;
+    if (r.e === 'screen' && props.name === 'manual') p.manual++;
+    if (r.e === 'coach') p.guide = props.done ? 'finished' : 'skipped';
+    p.events.push({ e: r.e, t: r.t, received: r.received, props, sid: r.sid });
+  }
+  // number players by when they first showed up: "Player 1" is the earliest
+  const list = [...players.values()].sort((a, b) => a.first - b.first);
+  list.forEach((p, i) => { p.no = i + 1; });
+  return list;
+}
+
+/** per goal: reached, passed, where players stopped, and median effort to pass (active time, not wall time) */
+function goalStats(list) {
+  const goals = new Map();
+  const g = (lv, n) => {
+    const k = `${lv}:${n}`;
+    if (!goals.has(k)) goals.set(k, { level: lv, goal: n, reached: new Set(), passed: new Set(), stuck: 0, left: 0, tries: [], secs: [], hinted: new Set() });
+    return goals.get(k);
+  };
+  for (const p of list) {
+    let on = null, since = null, tries = 0, lastT = null, lastSid = null, active = 0;
+    const done = new Set();
+    for (const ev of p.events) {
+      if (lastSid === ev.sid && lastT != null && on) active += Math.min(IDLE_CAP, Math.max(0, ev.t - lastT));
+      lastT = ev.t; lastSid = ev.sid;
+      const { level, goal } = ev.props;
+      if (level == null || goal == null || !LEVEL_ORDER.includes(level)) continue;
+      const k = `${level}:${goal}`;
+      const st = g(level, goal);
+      st.reached.add(p.anon);
+      if (ev.e === 'goal' && on !== k) { on = k; since = ev.t; tries = 0; active = 0; }
+      if (ev.e === 'hint') st.hinted.add(p.anon);
+      if (ev.e === 'run') {
+        if (on !== k) { on = k; tries = 0; active = 0; }
+        tries++;
+        if (ev.props.pass && !done.has(k)) { done.add(k); st.passed.add(p.anon); st.tries.push(tries); st.secs.push(active / 1000); }
+      }
+    }
+    if (p.reached) g(...p.reached)[p.passed.has(p.reached.join(':')) ? 'left' : 'stuck']++;
+  }
+  return [...goals.values()].sort((a, b) => rank(a.level, a.goal) - rank(b.level, b.goal)).map((s) => ({
+    level: s.level, goal: s.goal, reached: s.reached.size, passed: s.passed.size, stuck: s.stuck, left: s.left,
+    tries: median(s.tries), secs: median(s.secs), hinted: s.hinted.size,
+  }));
+}
+
 function summary() {
   const q = (sql, ...a) => db.prepare(sql).all(...a);
-  const one = (sql, ...a) => db.prepare(sql).get(...a);
-  const goals = q(`
-    WITH runs AS (SELECT anon, json_extract(props,'$.level') lv, json_extract(props,'$.goal') g,
-                         json_extract(props,'$.pass') pass, json_extract(props,'$.tries') tries,
-                         json_extract(props,'$.secs') secs
-                  FROM events WHERE e = 'run'),
-         firstPass AS (SELECT anon, lv, g, MIN(tries) tries, MIN(secs) secs FROM runs WHERE pass GROUP BY anon, lv, g),
-         opened AS (SELECT json_extract(props,'$.level') lv, json_extract(props,'$.goal') g, COUNT(DISTINCT anon) n
-                    FROM events WHERE e = 'goal' GROUP BY 1, 2),
-         hints AS (SELECT json_extract(props,'$.level') lv, json_extract(props,'$.goal') g, COUNT(DISTINCT anon) n
-                   FROM events WHERE e = 'hint' GROUP BY 1, 2)
-    SELECT o.lv level, o.g goal, o.n opened,
-           (SELECT COUNT(DISTINCT anon) FROM runs r WHERE r.lv = o.lv AND r.g = o.g) tried,
-           (SELECT COUNT(*) FROM firstPass f WHERE f.lv = o.lv AND f.g = o.g) passed,
-           (SELECT ROUND(AVG(tries), 1) FROM firstPass f WHERE f.lv = o.lv AND f.g = o.g) avgTries,
-           (SELECT ROUND(AVG(secs)) FROM firstPass f WHERE f.lv = o.lv AND f.g = o.g) avgSecs,
-           COALESCE((SELECT n FROM hints h WHERE h.lv = o.lv AND h.g = o.g), 0) hinted
-    FROM opened o ORDER BY CASE o.lv WHEN 'garage' THEN 0 WHEN 'tank' THEN 1 WHEN 'crossing' THEN 2 WHEN 'packer' THEN 3 ELSE 4 END, o.g`);
-  const fails = q(`SELECT json_extract(props,'$.level') level, json_extract(props,'$.goal') goal,
-                          json_extract(props,'$.fail') fail, COUNT(*) n, COUNT(DISTINCT anon) players
-                   FROM events WHERE e = 'run' AND NOT json_extract(props,'$.pass') AND json_extract(props,'$.fail') IS NOT NULL
-                   GROUP BY 1, 2, 3 ORDER BY n DESC LIMIT 12`);
   const day = 86_400_000;
-  const since = Date.now() - 30 * day;
-  const daily = q(`SELECT date(received / 1000, 'unixepoch') d, COUNT(DISTINCT anon) n
-                   FROM events WHERE received > ? GROUP BY 1`, since);
+  const list = perPlayer();
+  const now = Date.now();
+  const lastGoal = `${LEVEL_ORDER.at(-1)}:${LABELS[LEVEL_ORDER.at(-1)].goals.length - 1}`;
+  const players = list.map((p) => ({
+    no: p.no, first: p.first, last: p.last, sessions: p.sids.size, active: Math.round(p.active / 1000),
+    country: p.country, vw: p.vw, lang: p.lang, runs: p.runs, passes: p.passes, fails: p.fails, hints: p.hints,
+    drives: p.drives, manual: p.manual, guide: p.guide, reached: p.reached, reachedPassed: p.reached ? p.passed.has(p.reached.join(':')) : false,
+    goalsPassed: p.passed.size, finished: p.passed.has(lastGoal),
+  }));
+  // a readable log of what people did, newest first
+  const FEED = new Set(['session', 'run', 'hint', 'drive', 'share', 'coach']);
+  const feed = list.flatMap((p) => p.events.filter((ev) => FEED.has(ev.e) || (ev.e === 'screen' && ev.props.name === 'manual'))
+    .map((ev) => ({ no: p.no, e: ev.e, t: ev.received, props: ev.props })))
+    .sort((a, b) => b.t - a.t).slice(0, 40);
+  const n = players.length;
   return {
-    players: one(`SELECT COUNT(DISTINCT anon) n FROM events`).n,
-    playersToday: one(`SELECT COUNT(DISTINCT anon) n FROM events WHERE received > ?`, Date.now() - day).n,
-    playersWeek: one(`SELECT COUNT(DISTINCT anon) n FROM events WHERE received > ?`, Date.now() - 7 * day).n,
-    returning: one(`SELECT COUNT(*) n FROM (SELECT anon FROM events WHERE e='session' GROUP BY anon HAVING MAX(json_extract(props,'$.days')) >= 1)`).n,
-    runs: one(`SELECT COUNT(*) n FROM events WHERE e = 'run'`).n,
+    now,
+    players: n,
+    playersToday: players.filter((p) => p.last > now - day).length,
+    playersWeek: players.filter((p) => p.last > now - 7 * day).length,
+    tried: players.filter((p) => p.runs > 0).length,
+    passedOne: players.filter((p) => p.passes > 0).length,
+    finished: players.filter((p) => p.finished).length,
+    returning: list.filter((p) => new Set(p.events.map((ev) => new Date(ev.received).toISOString().slice(0, 10))).size > 1).length,
+    medianActive: median(players.map((p) => p.active)),
+    runs: players.reduce((a, p) => a + p.runs, 0),
+    features: {
+      drive: players.filter((p) => p.drives).length,
+      hint: players.filter((p) => p.hints).length,
+      manual: players.filter((p) => p.manual).length,
+      share: list.filter((p) => p.shares).length,
+      guideDone: players.filter((p) => p.guide === 'finished').length,
+      guideSkipped: players.filter((p) => p.guide === 'skipped').length,
+    },
     devices: q(`SELECT vw k, COUNT(DISTINCT anon) n FROM events GROUP BY vw ORDER BY n DESC`),
     countries: q(`SELECT country k, COUNT(DISTINCT anon) n FROM events WHERE country IS NOT NULL GROUP BY country ORDER BY n DESC`),
     zones: q(`SELECT tz k, COUNT(DISTINCT anon) n FROM events WHERE tz IS NOT NULL GROUP BY tz ORDER BY n DESC LIMIT 8`),
     langs: q(`SELECT lang k, COUNT(DISTINCT anon) n FROM events GROUP BY lang ORDER BY n DESC`),
-    guide: one(`SELECT COALESCE(SUM(json_extract(props,'$.done') = 1), 0) finished, COALESCE(SUM(json_extract(props,'$.skipped') IS NOT NULL), 0) skipped FROM events WHERE e='coach'`),
-    daily, goals, fails,
+    daily: q(`SELECT date(received / 1000, 'unixepoch') d, COUNT(DISTINCT anon) n FROM events WHERE received > ? GROUP BY 1`, now - 30 * day),
+    goals: goalStats(list),
+    fails: q(`SELECT json_extract(props,'$.level') level, json_extract(props,'$.goal') goal,
+                     json_extract(props,'$.fail') fail, COUNT(*) n, COUNT(DISTINCT anon) players
+              FROM events WHERE e = 'run' AND NOT json_extract(props,'$.pass') AND json_extract(props,'$.fail') IS NOT NULL
+              GROUP BY 1, 2, 3 ORDER BY n DESC LIMIT 12`),
+    playerList: players.sort((a, b) => b.last - a.last).slice(0, 100),
+    feed,
   };
 }
 
