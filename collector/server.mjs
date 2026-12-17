@@ -10,7 +10,7 @@
 // It never stores IP addresses; they are only held in memory for rate limiting.
 import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { timingSafeEqual } from 'node:crypto';
 import { dashHtml } from './dash.mjs';
 
@@ -37,7 +37,11 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS events_e ON events (e);
   CREATE INDEX IF NOT EXISTS events_anon ON events (anon);
 `);
-const insert = db.prepare('INSERT INTO events (received, anon, sid, lang, vw, touch, e, t, props) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+// added later: approximate location, from the device's time zone (never from the IP)
+const cols = db.prepare('PRAGMA table_info(events)').all().map((c) => c.name);
+if (!cols.includes('country')) db.exec('ALTER TABLE events ADD COLUMN country TEXT; ALTER TABLE events ADD COLUMN tz TEXT;');
+const ZONES = JSON.parse(readFileSync(new URL('./zones.json', import.meta.url), 'utf8'));
+const insert = db.prepare('INSERT INTO events (received, anon, sid, lang, vw, touch, e, t, props, country, tz) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
 
 // ---------- validation: only what the game sends, nothing else ----------
 const EVENTS = {
@@ -65,6 +69,7 @@ function clean(batch) {
     lang: ['en', 'fr'].includes(batch.lang) ? batch.lang : null,
     vw: ['phone', 'tablet', 'desktop'].includes(batch.vw) ? batch.vw : null,
     touch: batch.touch === true ? 1 : 0,
+    tz: typeof batch.tz === 'string' && batch.tz.length <= 40 && /^[A-Za-z0-9_+\/-]+$/.test(batch.tz) ? batch.tz : null,
   };
   const now = Date.now();
   const events = [];
@@ -123,6 +128,8 @@ function summary() {
     returning: one(`SELECT COUNT(*) n FROM (SELECT anon FROM events WHERE e='session' GROUP BY anon HAVING MAX(json_extract(props,'$.days')) >= 1)`).n,
     runs: one(`SELECT COUNT(*) n FROM events WHERE e = 'run'`).n,
     devices: q(`SELECT vw k, COUNT(DISTINCT anon) n FROM events GROUP BY vw ORDER BY n DESC`),
+    countries: q(`SELECT country k, COUNT(DISTINCT anon) n FROM events WHERE country IS NOT NULL GROUP BY country ORDER BY n DESC`),
+    zones: q(`SELECT tz k, COUNT(DISTINCT anon) n FROM events WHERE tz IS NOT NULL GROUP BY tz ORDER BY n DESC LIMIT 8`),
     langs: q(`SELECT lang k, COUNT(DISTINCT anon) n FROM events GROUP BY lang ORDER BY n DESC`),
     guide: one(`SELECT COALESCE(SUM(json_extract(props,'$.done') = 1), 0) finished, COALESCE(SUM(json_extract(props,'$.skipped') IS NOT NULL), 0) skipped FROM events WHERE e='coach'`),
     daily, goals, fails,
@@ -171,7 +178,7 @@ createServer((req, res) => {
     if (!batch) { res.writeHead(400).end(); return; }
     const now = Date.now();
     db.exec('BEGIN');
-    for (const ev of batch.events) insert.run(now, batch.anon, batch.sid, batch.meta.lang, batch.meta.vw, batch.meta.touch, ev.e, ev.t, JSON.stringify(ev.props));
+    for (const ev of batch.events) insert.run(now, batch.anon, batch.sid, batch.meta.lang, batch.meta.vw, batch.meta.touch, ev.e, ev.t, JSON.stringify(ev.props), ZONES[batch.meta.tz] ?? null, batch.meta.tz);
     db.exec('COMMIT');
     res.writeHead(204).end();
   });

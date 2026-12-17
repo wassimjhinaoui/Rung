@@ -5,6 +5,9 @@ import { readFileSync } from 'node:fs';
 const LABELS = JSON.parse(readFileSync(new URL('./labels.json', import.meta.url), 'utf8'));
 const DEVICES = { phone: 'Phone', tablet: 'Tablet', desktop: 'Desktop' };
 const LANGS = { en: 'English', fr: 'French' };
+const REGIONS = new Intl.DisplayNames(['en'], { type: 'region' });
+const countryName = (cc) => { try { return REGIONS.of(cc); } catch { return cc; } };
+const zoneName = (tz) => tz.split('/').pop().replace(/_/g, ' ');
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const num = (n) => Number(n ?? 0).toLocaleString('en-US');
@@ -95,9 +98,17 @@ function failList(fails) {
 function shareList(rows, names) {
   const total = rows.reduce((a, r) => a + r.n, 0);
   if (!total) return empty('No data yet.');
+  const label = typeof names === 'function' ? names : (k) => names[k];
   return `<ol class="bars compact">${rows.map((r) => `<li>
-    <div class="bar-text"><span class="bar-label">${esc(names[r.k] ?? r.k ?? 'Unknown')}</span></div>
+    <div class="bar-text"><span class="bar-label">${esc(label(r.k) ?? r.k ?? 'Unknown')}</span></div>
     <div class="hbar"><div style="width:${pct(r.n, total)}%"></div></div><span class="bar-n">${pct(r.n, total)}%</span></li>`).join('')}</ol>`;
+}
+
+function countryList(rows) {
+  const top = rows.slice(0, 10);
+  const rest = rows.slice(10).reduce((a, r) => a + r.n, 0);
+  if (rest) top.push({ k: 'Other countries', n: rest });
+  return shareList(top, (k) => (k.length === 2 ? countryName(k) : k));
 }
 
 const empty = (text) => `<p class="empty">${text}</p>`;
@@ -137,12 +148,15 @@ export function dashHtml(s) {
       ${failList(s.fails)}
     </section>
     <div class="stack">
+      <section class="card"><div class="card-head"><h2>Where players are</h2><span class="card-note">Country, from the device's time zone</span></div>
+        ${countryList(s.countries)}
+        ${s.zones.length ? `<p class="zones">Main time zones: ${s.zones.map((z) => `${esc(zoneName(z.k))} (${z.n})`).join(', ')}</p>` : ''}</section>
       <section class="card"><div class="card-head"><h2>Devices</h2></div>${shareList(s.devices, DEVICES)}</section>
       <section class="card"><div class="card-head"><h2>Languages</h2></div>${shareList(s.langs, LANGS)}</section>
     </div>
   </div>
 </main>
-<footer>Each player is a random number stored on their device. No names, emails or IP addresses are kept. Players can turn stats off in Settings.</footer>
+<footer>Each player is a random number stored on their device. Location is the country of the device's time zone; IP addresses are never stored or used. Players can turn stats off in Settings.</footer>
 </body></html>`;
 }
 
@@ -206,7 +220,8 @@ main>*,.split>*,.stack>*{min-width:0}
 .bars .hbar{grid-column:1/2;height:10px;background:var(--grid);border-radius:4px;overflow:hidden;margin-top:6px}
 .bars .hbar div{height:100%;background:var(--bar);border-radius:0 4px 4px 0;min-width:4px}
 .bars .bar-n{grid-column:2/3;grid-row:2;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;margin-top:6px}
-.bars.compact li{grid-template-columns:90px 1fr 48px;grid-template-rows:auto}
+.bars.compact li{grid-template-columns:minmax(90px,max-content) 1fr 48px;grid-template-rows:auto}
+.zones{margin:14px 0 0;color:var(--muted);font-size:13px}
 .bars.compact .bar-text{grid-column:1}.bars.compact .hbar{grid-column:2;margin:0}.bars.compact .bar-n{grid-column:3;grid-row:1;margin:0;text-align:right}
 .bar-label{font-weight:500}
 .bar-sub{color:var(--muted);font-size:13px}

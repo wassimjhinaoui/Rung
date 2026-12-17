@@ -11,6 +11,10 @@ Receives anonymous play events from the game and shows a summary.
   `/etc/letsencrypt/renewal-hooks/deploy/90-rung-stats-nginx` reloads nginx afterwards.
 - Data: `~/rung-stats/data/stats.db` (SQLite). Secrets: `~/rung-stats/.env` (mode 600).
 
+## Location
+
+The game sends the device's time zone (for example `Africa/Tunis`); `zones.json` turns it into a country. IP addresses are never used. `zones.json` was built from the VPS's `/usr/share/zoneinfo/zone.tab` plus the old-name links in `tzdata.zi`.
+
 ## Look at the stats
 
 Open `https://rung.167-86-86-226.sslip.io/dash`, user `rung`, password from
@@ -21,7 +25,7 @@ Open `https://rung.167-86-86-226.sslip.io/dash`, user `rung`, password from
 After changing levels or their text, run `node collector/make-labels.mjs` so the dashboard shows the right names.
 
 ```sh
-scp collector/server.mjs collector/dash.mjs collector/labels.json collector/Dockerfile wassim-vps:rung-stats/
+scp collector/server.mjs collector/dash.mjs collector/labels.json collector/zones.json collector/Dockerfile wassim-vps:rung-stats/
 ssh wassim-vps 'cd ~/rung-stats && sudo docker compose -p rung-stats up -d --build'
 ```
 

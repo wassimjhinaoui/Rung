@@ -46,6 +46,8 @@ export function flush() {
     v: VERSION, anon: anonId(), sid, lang: lang.peek(),
     vw: innerWidth < 600 ? 'phone' : innerWidth < 1000 ? 'tablet' : 'desktop',
     touch: matchMedia('(pointer: coarse)').matches,
+    // the device's time zone, e.g. "Africa/Tunis": the collector turns it into a country. No permission needed.
+    tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
     events: queue,
   });
   queue = [];

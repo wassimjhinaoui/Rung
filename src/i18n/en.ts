@@ -87,7 +87,7 @@ export const en = {
     sound: 'Sound',
     haptics: 'Vibration',
     stats: 'Share anonymous play stats',
-    statsNote: 'Shows us which puzzles are too hard. Anonymous: no name, email or location.',
+    statsNote: 'Shows us which puzzles are too hard and where players are. Anonymous: country only, from your time zone. No name or email.',
     defaultSpeed: 'Animation speed',
     on: 'On',
     off: 'Off',

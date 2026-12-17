@@ -89,7 +89,7 @@ export const fr: Dict = {
     sound: 'Son',
     haptics: 'Vibration',
     stats: 'Partager des stats de jeu anonymes',
-    statsNote: 'Nous montre quels puzzles sont trop durs. Anonyme : ni nom, ni e-mail, ni position.',
+    statsNote: 'Nous montre quels puzzles sont trop durs et où sont les joueurs. Anonyme : le pays seulement, d\'après votre fuseau horaire. Ni nom, ni e-mail.',
     defaultSpeed: 'Vitesse d\'animation',
     on: 'Activé',
     off: 'Désactivé',

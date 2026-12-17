@@ -1,6 +1,6 @@
 FROM node:24-alpine
 WORKDIR /app
-COPY server.mjs dash.mjs labels.json ./
+COPY server.mjs dash.mjs labels.json zones.json ./
 USER node
 ENV DATA_DIR=/data PORT=8080
 EXPOSE 8080
