@@ -3,10 +3,10 @@
 // the program changes or a live value flips.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
-import { Share2, Trash2 } from 'lucide-preact';
+import { Share2, Trash2, Undo2 } from 'lucide-preact';
 import { countContacts, rungFlow, type Coil, type Contact, type Rung as RungT } from '../sim/ladder';
 import { signalsFor, type SignalGroup } from '../sim/levels';
-import { confirmAsk, goal, level, levelSave, live, mode, toast, updateLevel, type Live } from '../state';
+import { confirmAsk, goal, level, levelSave, live, mode, rememberLadder, toast, undoLadder, undoStack, updateLevel, type Live } from '../state';
 import { sigText, t } from '../i18n';
 import { clearLadder, award } from '../runner';
 import { encode } from '../share';
@@ -36,6 +36,7 @@ type ContactSlot = Exclude<Slot, { kind: 'newRow' }>;
 
 // ---------- editing ----------
 function mutate(fn: (rungs: RungT[]) => void) {
+  rememberLadder();
   updateLevel((s) => {
     fn(s.program);
     for (const r of s.program) r.rows = r.rows.filter((row, i) => i === 0 || row.length);
@@ -126,6 +127,16 @@ export function Ladder() {
   const [avail, setAvail] = useState(340);
 
   useEffect(() => {
+    // Ctrl+Z / Cmd+Z undoes the last change while editing
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && mode.peek() === 'edit'
+        && !(e.target instanceof HTMLInputElement)) { e.preventDefault(); undoLadder(); }
+    };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, []);
+
+  useEffect(() => {
     // clientWidth minus the screen's side padding (6px each side)
     const ro = new ResizeObserver(() => setAvail(host.current!.clientWidth - 12));
     ro.observe(host.current!);
@@ -160,6 +171,10 @@ export function Ladder() {
         </span>
         {m === 'edit' && (
           <span class="head-tools">
+            <button class="icon-btn" aria-label={t('ui.undo')} title={t('ui.undo')}
+              disabled={!undoStack.value[lv.id]?.length} onClick={() => { undoLadder(); play('tap'); }}>
+              <Undo2 size={18} />
+            </button>
             <button class="icon-btn" aria-label={t('ui.share')} title={t('ui.share')} onClick={share}><Share2 size={18} /></button>
             <button class="icon-btn" aria-label={t('ui.resetLadder')} title={t('ui.resetLadder')}
               onClick={() => { confirmAsk.value = { text: t('ui.resetLadderConfirm'), yes: t('ui.resetLadder'), danger: true, onYes: clearLadder }; }}>

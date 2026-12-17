@@ -150,6 +150,27 @@ export const caption = signal<Caption | null>(null);
 /** which test of the goal is playing, -1 when none */
 export const runIndex = signal(-1);
 
+/** earlier versions of each level's ladder, newest last; lives for the session */
+export const undoStack = signal<Partial<Record<LevelId, Program[]>>>({});
+const UNDO_MAX = 40;
+
+/** remember the ladder as it is now, before a change */
+export function rememberLadder() {
+  const id = save.peek().current;
+  const now = JSON.parse(JSON.stringify(save.peek().levels[id].program)) as Program;
+  const list = [...(undoStack.peek()[id] ?? []), now].slice(-UNDO_MAX);
+  undoStack.value = { ...undoStack.peek(), [id]: list };
+}
+
+export function undoLadder() {
+  const id = save.peek().current;
+  const list = undoStack.peek()[id] ?? [];
+  if (!list.length) return;
+  const prev = list[list.length - 1];
+  undoStack.value = { ...undoStack.peek(), [id]: list.slice(0, -1) };
+  updateLevel((l) => { l.program = prev; });
+}
+
 export type ResultState =
   | { kind: 'fail'; fail: string; test: number; of: number; hintOpen: boolean; newDisaster: boolean }
   | { kind: 'pass'; stars: number; contacts: number; lastGoal: boolean; lastLevel: boolean; line: string };
