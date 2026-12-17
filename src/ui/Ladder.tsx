@@ -16,11 +16,11 @@ import { openCoilSheet, openSheet } from './Sheet';
 import { CoachBanner, coachStep } from './Coach';
 
 // ---------- grid ----------
-const CW = 56;        // cell width: one contact or one "+" slot
-const RH = 60;        // row height
+export const CW = 56;        // cell width: one contact or one "+" slot
+export const RH = 60;        // row height
 const BRANCH_H = 40;  // the "+ branch" strip under a rung
 const RUNG_GAP = 14;
-const RAIL_L = 8;     // x of the left power rail
+export const RAIL_L = 8;     // x of the left power rail
 const LEAD = 10;      // wire from rail to the first cell
 const HALF = 14;      // half width of a contact symbol (its terminals)
 const COIL_R = 15;
@@ -94,9 +94,9 @@ async function share() {
 }
 
 // ---------- layout ----------
-interface Layout { rows: number; joinX: number; showSeriesAdd: boolean; needed: number; height: number }
+export interface Layout { rows: number; joinX: number; showSeriesAdd: boolean; needed: number; height: number }
 
-function layout(r: RungT): Layout {
+export function layout(r: RungT): Layout {
   const branchCols = Math.max(...r.rows.map((row) => row.length + 1));
   const joinX = RAIL_L + LEAD + CW * branchCols;
   const showSeriesAdd = r.rows.length > 1 || r.series.length > 0;
@@ -195,7 +195,7 @@ interface RungProps {
   live: Live | null; locked: boolean; name: (id: string) => { name: string; short: string }; canRemove: boolean;
 }
 
-function Rung({ rung, ri, top, l, coilX, railR, live: lv, locked, name, canRemove }: RungProps) {
+export function Rung({ rung, ri, top, l, coilX, railR, live: lv, locked, name, canRemove }: RungProps) {
   const flow = lv ? rungFlow(rung, lv.sig, lv.prev) : null;
   const run = !!lv;
   const rowY = (i: number) => top + RH * (i + 0.5);

@@ -3,13 +3,16 @@ import type { ComponentChildren } from 'preact';
 import {
   BookOpen, Check, CircleHelp, ChevronLeft, ChevronRight, Lock, Map as MapIcon, Settings as Cog, Skull, Trophy,
 } from 'lucide-preact';
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { ALL_BLOCKS, DISASTERS, LEVELS, levelIndex, levelTeaching, signalsFor, type BlockId, type LevelId } from '../sim/levels';
 import { confirmAsk, freshSave, manualTab, save, screen, updateSave, type ManualTab, type Speed } from '../state';
 import { dict, lang, setLang, sigText, t, type Lang } from '../i18n';
 import { openLevel } from '../runner';
 import { play } from '../feedback';
 import { Progress, StarRow } from './bits';
+import { BlockDemo } from './Demo';
+import { SCENES } from './scenes';
+import { newPlc } from '../sim/ladder';
 
 /** colour family of a block, matching how it is drawn on the ladder */
 export const blockKind = (b: BlockId) =>
@@ -198,23 +201,47 @@ export function Manual() {
 
 function Blocks() {
   return (
-    <ul class="entries">
+    <ul class="cards">
       {ALL_BLOCKS.map((b) => {
         const lvl = levelTeaching(b);
-        const open = unlocked(lvl.id);
         const d = dict.value.blocks[b];
+        if (!unlocked(lvl.id)) {
+          return (
+            <li key={b} class="card-locked">
+              <BlockIcon b={b} />
+              <div><h3>???</h3><p>{t('ui.unlocksAt', { n: levelIndex(lvl.id) + 1, level: dict.value.levels[lvl.id].name })}</p></div>
+            </li>
+          );
+        }
         return (
-          <li key={b} class={`entry${open ? '' : ' locked'}`}>
-            <BlockIcon b={b} />
-            <div>
-              <h3>{open ? d.name : '???'}</h3>
-              <p>{open ? d.body : t('ui.unlocksAt', { n: levelIndex(lvl.id) + 1, level: dict.value.levels[lvl.id].name })}</p>
-            </div>
+          <li key={b} class={`block-card k-${blockKind(b)}`}>
+            <h3><BlockIcon b={b} />{d.name}</h3>
+            <BlockDemo b={b} />
+            <p>{d.body}</p>
           </li>
         );
       })}
     </ul>
   );
+}
+
+/** a still picture of the machine, drawn by the same code as the level */
+function MachinePicture({ id }: { id: LevelId }) {
+  const host = useRef<HTMLDivElement>(null);
+  const l = lang.value;
+  useEffect(() => {
+    const lv = LEVELS[levelIndex(id)];
+    const groups = new Map(signalsFor(lv).map((s) => [s.id, s.group]));
+    const label = (sid: string) => sigText(id, sid, groups.get(sid) ?? 'relay').short;
+    const sc = SCENES[id](host.current!, label, dict.peek().levels[id].name);
+    const scenario = lv.goals[0].scenarios[0];
+    const w = lv.machine.init(scenario);
+    const ext = scenario.ext(0);
+    sc.render(lv.machine.view(w, ext), { ...newPlc(signalsFor(lv).map((s) => s.id)).sig, ...lv.machine.sense(w, ext) });
+    sc.fail(null);
+    return () => sc.root.remove();
+  }, [id, l]);
+  return <div class={`machine-pic stage-${id}`} ref={host} />;
 }
 
 function Machines() {
@@ -223,23 +250,21 @@ function Machines() {
       {LEVELS.map((l, i) => {
         const d = dict.value.levels[l.id];
         if (!unlocked(l.id)) {
-          return <section key={l.id} class="entry locked"><Lock size={20} /><div><h3>???</h3><p>{t('ui.unlocksAt', { n: i + 1, level: '???' })}</p></div></section>;
+          return <section key={l.id} class="card-locked"><Lock size={20} /><div><h3>???</h3><p>{t('ui.unlocksAt', { n: i + 1, level: '???' })}</p></div></section>;
         }
+        const sigs = signalsFor(l);
+        const chips = (g: 'input' | 'output') => sigs.filter((s) => s.group === g).map((s) => (
+          <span key={s.id} class={`chip k-${g === 'input' ? 'contact' : 'coil'}`}>{sigText(l.id, s.id, s.group).name}</span>
+        ));
         return (
           <section key={l.id} class="machine">
-            <h3>{d.name}</h3>
-            <p class="muted">{d.blurb}</p>
-            <dl>
-              {signalsFor(l).filter((s) => s.group === 'input' || s.group === 'output').map((s) => {
-                const st = sigText(l.id, s.id, s.group);
-                return (
-                  <div key={s.id}>
-                    <dt><span class={`dot ${s.group}`} />{st.name}</dt>
-                    <dd>{t(`ui.groups.${s.group}`)}: {st.on}.</dd>
-                  </div>
-                );
-              })}
-            </dl>
+            <MachinePicture id={l.id} />
+            <div class="machine-info">
+              <h3>{d.name}</h3>
+              <p>{d.blurb}</p>
+              <div class="io"><span class="io-label">{t('ui.inputs')}</span>{chips('input')}</div>
+              <div class="io"><span class="io-label">{t('ui.outputs')}</span>{chips('output')}</div>
+            </div>
           </section>
         );
       })}

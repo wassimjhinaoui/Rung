@@ -607,13 +607,44 @@ kbd {
 .block-icon.k-counter :is(path, circle, rect) { stroke: var(--counter-deep); } .block-icon.k-counter text { fill: var(--counter-deep); }
 
 .count-line { display: flex; align-items: center; gap: var(--s2); margin: 0 0 var(--s4); font-weight: 700; color: var(--ink-2); }
-.machines { display: grid; gap: var(--s6); }
-.machine h3 { margin: 0; font: 800 22px var(--font-display); }
-.machine > p { margin: var(--s1) 0 var(--s3); color: var(--ink-2); }
-.machine dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: var(--s2) var(--s4); }
-.machine dl > div { display: contents; }
-.machine dt { display: flex; align-items: center; gap: var(--s2); font-weight: 700; }
-.machine dd { margin: 0; color: var(--ink-2); }
+/* manual: blocks as small working rungs */
+.cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); align-items: start; }
+.block-card { background: var(--board); border: 1.5px solid var(--line); border-radius: var(--r-card, 14px); overflow: hidden; }
+.block-card h3 { display: flex; align-items: center; gap: var(--s3); margin: 0; padding: var(--s3) var(--s4); font: 800 18px/1.2 var(--font-display); }
+.block-card h3 .block-icon { width: 44px; height: 36px; padding: 3px; flex: none; }
+.block-card > p { margin: 0; padding: var(--s3) var(--s4) var(--s4); color: var(--ink-2); line-height: 1.45; }
+.demo { background: radial-gradient(circle, var(--peg) 1.3px, transparent 1.6px) 0 0 / 20px 20px, var(--board);
+  border-block: 1.5px solid var(--line); padding: var(--s3) var(--s3) var(--s3); display: grid; gap: var(--s3); justify-items: center; }
+.demo-ladder { max-width: 100%; height: auto; }
+.demo-inputs { display: flex; gap: var(--s2); flex-wrap: wrap; justify-content: center; }
+.demo-inputs .btn { min-width: 104px; touch-action: none; user-select: none; -webkit-user-select: none; --face: var(--contact); --edge: var(--contact-deep); }
+.demo-inputs .btn .led { background: rgb(255 255 255 / .45); }
+.demo-inputs .btn.on .led { background: #fff; box-shadow: 0 0 0 3px rgb(255 255 255 / .35); }
+.bulb { display: inline-flex; width: 40px; height: 44px; }
+.bulb svg { width: 100%; height: 100%; overflow: visible; }
+.bulb .glow { fill: #ffd84d; opacity: 0; transition: opacity .12s; }
+.bulb .glass { fill: var(--board); stroke: var(--wire); stroke-width: 2; transition: fill .12s, stroke .12s; }
+.bulb .filament { fill: none; stroke: var(--wire); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.bulb .base { fill: var(--ink); }
+.bulb.on .glow { opacity: .4; }
+.bulb.on .glass { fill: #ffd84d; stroke: #b88400; }
+.bulb.on .filament { stroke: #b84a0c; }
+.demo-inputs { align-items: center; }
+.card-locked { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); border: 1.5px dashed var(--line); border-radius: var(--r-card, 14px); color: var(--muted); }
+.card-locked h3 { margin: 0; font: 800 17px var(--font-display); }
+.card-locked p { margin: 2px 0 0; font-size: 14px; }
+.card-locked .block-icon { width: 44px; height: 36px; padding: 3px; opacity: .4; filter: grayscale(1); }
+
+/* manual: machines as pictures with their signals */
+.machines { display: grid; gap: var(--s4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); align-items: start; }
+.machine { background: var(--board); border: 1.5px solid var(--line); border-radius: var(--r-card, 14px); overflow: hidden; }
+.machine-pic { border-bottom: 1.5px solid var(--line); }
+.machine-pic .scene { max-height: none; width: 100%; }
+.machine-info { padding: var(--s3) var(--s4) var(--s4); display: grid; gap: var(--s2); }
+.machine h3 { margin: 0; font: 800 20px var(--font-display); }
+.machine-info > p { margin: 0 0 var(--s1); color: var(--ink-2); }
+.io { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.io-label { width: 52px; font-size: 13px; font-weight: 700; color: var(--muted); }
 .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--contact); flex: none; }
 .dot.output { background: var(--coil); }
 .locked-note { display: flex; gap: var(--s3); align-items: center; color: var(--muted); }

@@ -25,6 +25,18 @@
         "--bypass-lock"
       ],
       "port": 5174
+    },
+    {
+      "name": "rung-preview",
+      "runtimeExecutable": "C:\\Program Files\\nodejs\\npx.cmd",
+      "runtimeArgs": [
+        "vite",
+        "--port",
+        "5175",
+        "--strictPort",
+        "--bypass-lock"
+      ],
+      "port": 5175
     }
   ]
 }
