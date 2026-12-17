@@ -4,19 +4,21 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ArrowDown, ArrowUp, Check, Copy, Minus, Plus, X } from 'lucide-preact';
 import type { Coil, CoilKind, Contact, ContactKind, SignalId } from '../sim/ladder';
-import { coilKindsFor, contactKindsFor, signalsFor, type SignalGroup } from '../sim/levels';
+import { coilKindsFor, contactKindsFor, signalsFor, type BlockId, type SignalGroup } from '../sim/levels';
 import { level } from '../state';
-import { sigText, t } from '../i18n';
+import { dict, sigText, t } from '../i18n';
+import { BlockDemo } from './Demo';
 import { CoachSheetNote, coachStep } from './Coach';
 
 interface Req<T> { title: string; current: T | null; onPick(v: T): void; onRemove?(): void; onMove?: { up?(): void; down?(): void } }
-type SheetReq = ({ type: 'contact' } & Req<Contact>) | ({ type: 'coil' } & Req<Coil>) | { type: 'code'; title: string; code: string };
+type SheetReq = ({ type: 'contact' } & Req<Contact>) | ({ type: 'coil' } & Req<Coil>) | { type: 'code'; title: string; code: string } | { type: 'blocks'; title: string; blocks: BlockId[] };
 
 export const sheetRequest = signal<SheetReq | null>(null);
 let seq = 0;
 
 export function openSheet(req: Req<Contact>) { seq++; sheetRequest.value = { type: 'contact', ...req }; }
 export function openCoilSheet(req: Req<Coil>) { seq++; sheetRequest.value = { type: 'coil', ...req }; }
+export function openBlocksSheet(title: string, blocks: BlockId[]) { seq++; sheetRequest.value = { type: 'blocks', title, blocks }; }
 export function openCodeSheet(title: string, code: string) { seq++; sheetRequest.value = { type: 'code', title, code }; }
 export const closeSheet = () => { sheetRequest.value = null; };
 
@@ -24,7 +26,28 @@ export function Sheet() {
   const req = sheetRequest.value;
   if (!req) return null;
   if (req.type === 'code') return <CodeSheet key={seq} title={req.title} code={req.code} />;
+  if (req.type === 'blocks') return <BlocksSheet key={seq} title={req.title} blocks={req.blocks} />;
   return req.type === 'contact' ? <ContactSheet key={seq} req={req} /> : <CoilSheet key={seq} req={req} />;
+}
+
+/** the blocks a goal is the first to need, each with a working demo */
+function BlocksSheet({ title, blocks }: { title: string; blocks: BlockId[] }) {
+  return (
+    <Frame title={title} removeLabel="">
+      <ul class="intro-blocks">
+        {blocks.map((b) => {
+          const d = dict.value.blocks[b];
+          return (
+            <li key={b}>
+              <h3>{d.name}</h3>
+              <BlockDemo b={b} />
+              <p>{d.body}</p>
+            </li>
+          );
+        })}
+      </ul>
+    </Frame>
+  );
 }
 
 /** the ladder as Structured Text, to copy into a real PLC project */

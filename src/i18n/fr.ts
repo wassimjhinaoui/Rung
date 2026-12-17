@@ -51,6 +51,7 @@ export const fr: Dict = {
     undo: 'Annuler',
     newLevel: 'Nouveau niveau',
     showCode: 'Voir le code',
+    newOnGoal: 'Nouveau pour cet objectif',
     scanTitle: 'Comment l\'automate lit votre échelle',
     scan1: 'Lire toutes les entrées.',
     scan2: 'Résoudre les échelons de haut en bas.',

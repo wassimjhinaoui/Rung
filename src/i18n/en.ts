@@ -49,6 +49,7 @@ export const en = {
     undo: 'Undo',
     newLevel: 'New level',
     showCode: 'Show as code',
+    newOnGoal: 'New for this goal',
     scanTitle: 'How the PLC reads your ladder',
     scan1: 'Read every input.',
     scan2: 'Solve the rungs from top to bottom.',

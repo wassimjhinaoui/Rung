@@ -1,7 +1,7 @@
 // The play screen: goal, machine, ladder, controls, results.
 import { useSignalEffect } from '@preact/signals';
 import { useEffect, useRef } from 'preact/hooks';
-import { Check, ChevronLeft, Gauge, Play, Repeat2, RotateCcw, Skull, Square, Wrench, X } from 'lucide-preact';
+import { Check, ChevronLeft, Gauge, Play, Repeat2, RotateCcw, Skull, Sparkles, Square, Wrench, X } from 'lucide-preact';
 import { signalsFor } from '../sim/levels';
 import { caption, driveInput, driveResets, failKind, frame, goal, level, levelSave, mode, result, runIndex, save } from '../state';
 import { dict, lang, sigText, t } from '../i18n';
@@ -10,7 +10,7 @@ import {
 } from '../runner';
 import { SCENES, type Scene } from './scenes';
 import { Ladder } from './Ladder';
-import { Sheet, closeSheet } from './Sheet';
+import { Sheet, closeSheet, openBlocksSheet } from './Sheet';
 import { StarRow } from './bits';
 import { coachStep } from './Coach';
 import { track } from '../stats';
@@ -61,6 +61,15 @@ function GoalBar() {
       </ol>
       <h1 class="goal-title">{goalText.title}</h1>
       <p class="goal-text">{goalText.text}</p>
+      {goal.value.introduces && (
+        <button class="intro-chip" onClick={() => {
+          openBlocksSheet(t('ui.newOnGoal'), goal.value.introduces!);
+          track('intro', { level: lv.id, goal: ls.goal });
+        }}>
+          <Sparkles size={16} aria-hidden="true" />
+          <span>{t('ui.newOnGoal')}: {goal.value.introduces.map((b) => dict.value.blocks[b].name).join(', ')}</span>
+        </button>
+      )}
       <TestList />
     </header>
   );

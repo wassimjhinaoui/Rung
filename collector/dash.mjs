@@ -218,7 +218,7 @@ export function dashHtml(s) {
     </section>
     <div class="stack">
       <section class="card"><div class="card-head"><h2>Help used</h2><span class="card-note">Players, out of ${num(n)}, who did it at least once</span></div>
-        ${usageList([['Saw the guide', f.guideSeen], ['Guide: tapped +', f.guidePlus], ['Guide: placed a contact', f.guidePicked], ['Finished the guide', f.guideDone], ['Skipped the guide', f.guideSkipped], ['Opened a hint', f.hint], ['Used test drive', f.drive], ['Opened the manual', f.manual], ['Shared a ladder', f.share], ['Viewed as code', f.code]], n)}</section>
+        ${usageList([['Saw the guide', f.guideSeen], ['Guide: tapped +', f.guidePlus], ['Guide: placed a contact', f.guidePicked], ['Finished the guide', f.guideDone], ['Skipped the guide', f.guideSkipped], ['Opened a hint', f.hint], ['Used test drive', f.drive], ['Opened the manual', f.manual], ['Shared a ladder', f.share], ['Opened a New for this goal tip', f.intro], ['Viewed as code', f.code]], n)}</section>
       <section class="card"><div class="card-head"><h2>Where players are</h2><span class="card-note">Country, from the device's time zone</span></div>
         ${countryList(s.countries)}
         ${s.zones.length ? `<p class="zones">Main time zones: ${s.zones.map((z) => `${esc(zoneName(z.k))} (${z.n})`).join(', ')}</p>` : ''}</section>

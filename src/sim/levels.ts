@@ -18,6 +18,8 @@ export interface Goal {
   scenarios: Scenario[];
   /** fewest contacts we know of; used for stars */
   par: number;
+  /** blocks this goal is the first to need: shown as a "New" chip with a demo */
+  introduces?: BlockId[];
 }
 
 export interface Level {
@@ -43,7 +45,7 @@ export const LEVELS: Level[] = [
     start: [out('UP'), out('DOWN')],
     goals: [
       { id: 'hold', scenarios: [G.holdOpen], par: 1 },
-      { id: 'open', scenarios: [G.open], par: 3 },
+      { id: 'open', scenarios: [G.open], par: 3, introduces: ['branch', 'nc'] },
       { id: 'close', scenarios: [G.open, G.close, G.roundTrip], par: 8 },
       { id: 'pressed', scenarios: [G.open, G.close, G.midOpen, G.midClose, G.held], par: 8 },
       { id: 'car', scenarios: [G.open, G.close, G.midOpen, G.midClose, G.carParked, G.carPullsIn], par: 9 },
@@ -56,7 +58,7 @@ export const LEVELS: Level[] = [
     relays: [], timers: [], counters: [],
     start: [out('PUMP')],
     goals: [
-      { id: 'fill', scenarios: [T.showers, T.trickle], par: 2 },
+      { id: 'fill', scenarios: [T.showers, T.trickle], par: 2, introduces: ['latch'] },
       { id: 'maint', scenarios: [T.showers, T.plumber, T.plumberMidFill], par: 4 },
       { id: 'alarm', scenarios: [T.showersAlarm, T.plumberAlarm], par: 6 },
     ],
@@ -68,7 +70,7 @@ export const LEVELS: Level[] = [
     relays: ['M1', 'M2'], timers: ['T1', 'T2', 'T3', 'T4'], counters: [],
     start: [out('GREEN')],
     goals: [
-      { id: 'stop', scenarios: [C.quiet, C.stop], par: 6 },
+      { id: 'stop', scenarios: [C.quiet, C.stop], par: 6, introduces: ['relay', 'timer'] },
       { id: 'walk', scenarios: [C.quiet, C.walk, C.impatient], par: 9 },
       { id: 'night', scenarios: [C.quiet, C.walk, C.night], par: 15 },
     ],
@@ -81,8 +83,8 @@ export const LEVELS: Level[] = [
     start: [out('BELT')],
     goals: [
       { id: 'run', scenarios: [P.startStop], par: 3 },
-      { id: 'count', scenarios: [P.three, P.earlyStop], par: 6 },
-      { id: 'next', scenarios: [P.three, P.earlyStop, P.nextCrate], par: 8 },
+      { id: 'count', scenarios: [P.three, P.earlyStop], par: 6, introduces: ['counter'] },
+      { id: 'next', scenarios: [P.three, P.earlyStop, P.nextCrate], par: 8, introduces: ['rise'] },
     ],
   },
   {
@@ -95,7 +97,7 @@ export const LEVELS: Level[] = [
       { id: 'sequence', scenarios: [W.wash], par: 8 },
       { id: 'dry', scenarios: [W.washDry], par: 11 },
       { id: 'safe', scenarios: [W.washDry, W.noCar, W.driveOff], par: 13 },
-      { id: 'splash', scenarios: [W.noCar, W.driveOff, W.splash], par: 14 },
+      { id: 'splash', scenarios: [W.noCar, W.driveOff, W.splash], par: 14, introduces: ['offdelay'] },
     ],
   },
   {
