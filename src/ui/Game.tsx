@@ -204,6 +204,7 @@ function ResultPanel() {
         <h2>{f.headline}</h2>
         <p class="result-meta">{t('ui.failedOf', { n: r.test + 1, total: r.of })}: {(d.tests as Record<string, string>)[goal.value.scenarios[r.test].id]}</p>
         {r.newDisaster && <p class="chip"><Skull size={14} />{t('ui.newDisaster')}</p>}
+        {r.empty && <p class="empty-note">{t('ui.emptyLadder')}</p>}
         <details open={r.hintOpen}
           onToggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open && !r.hintOpen) track('hint', { level: level.peek().id, goal: levelSave.peek().goal, fail: r.fail }); }}><summary>{t('ui.showHint')}</summary><div class="hint-body"><HintFix level={lv.id} fail={r.fail} /><p>{f.hint}</p></div></details>
         <div class="result-actions">

@@ -131,7 +131,7 @@ function feedText(f) {
     case 'hint': return ['help', `opened a hint on ${at}`];
     case 'drive': return ['help', `tried test drive on ${at}`];
     case 'share': return ['open', `shared a ladder from ${esc(levelName(p.level))}`];
-    case 'coach': return ['help', p.done ? 'finished the guide' : `skipped the guide at step ${(p.skipped ?? 0) + 1}`];
+    case 'coach': return ['help', p.done ? 'finished the guide' : p.step === 1 ? 'tapped + (guide step 2)' : p.step === 2 ? 'placed a contact (guide step 3)' : `skipped the guide at step ${(p.skipped ?? 0) + 1}`];
     case 'screen': return ['help', 'opened the manual'];
     default: return ['open', f.e];
   }
@@ -217,7 +217,7 @@ export function dashHtml(s) {
     </section>
     <div class="stack">
       <section class="card"><div class="card-head"><h2>Help used</h2><span class="card-note">Players, out of ${num(n)}, who did it at least once</span></div>
-        ${usageList([['Finished the guide', f.guideDone], ['Skipped the guide', f.guideSkipped], ['Opened a hint', f.hint], ['Used test drive', f.drive], ['Opened the manual', f.manual], ['Shared a ladder', f.share]], n)}</section>
+        ${usageList([['Guide: tapped +', f.guidePlus], ['Guide: placed a contact', f.guidePicked], ['Finished the guide', f.guideDone], ['Skipped the guide', f.guideSkipped], ['Opened a hint', f.hint], ['Used test drive', f.drive], ['Opened the manual', f.manual], ['Shared a ladder', f.share]], n)}</section>
       <section class="card"><div class="card-head"><h2>Where players are</h2><span class="card-note">Country, from the device's time zone</span></div>
         ${countryList(s.countries)}
         ${s.zones.length ? `<p class="zones">Main time zones: ${s.zones.map((z) => `${esc(zoneName(z.k))} (${z.n})`).join(', ')}</p>` : ''}</section>

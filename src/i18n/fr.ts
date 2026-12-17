@@ -49,6 +49,7 @@ export const fr: Dict = {
     outputs: 'Sorties',
     groups: { input: 'Capteurs et boutons', output: 'Sorties', relay: 'Relais', timer: 'Temporisations', counter: 'Compteurs' },
     undo: 'Annuler',
+    emptyLadder: 'Votre échelle est vide, donc rien ne peut s\'allumer. Touchez + sur un échelon pour ajouter un contact.',
     allBlocks: 'Pas de nouveau bloc. Tout ce que vous savez, ensemble.',
     again: 'Déjà vu dans un objectif précédent',
     againNote: 'Les tests répétés vérifient que ce qui marchait marche toujours.',

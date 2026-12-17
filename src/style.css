@@ -780,3 +780,21 @@ kbd {
 .scene.failing[data-fail='overflow'] .fill, .scene.failing[data-fail='drainFill'] .stream { animation: shake .09s linear 8; }
 .scene.failing[data-fail='dryRun'] .motor { animation: shake .06s linear 12; }
 @media (prefers-reduced-motion: reduce) { .scene .paddle.on, .scene .motor.on { animation: none; } }
+
+/* short phone screens (most Androids once the browser bars are in): the
+   ladder must keep room to work in, so the page scrolls instead of
+   squeezing the board, and the action bar stays pinned at the bottom */
+@media (max-width: 899px) and (max-height: 760px) {
+  #game { height: auto; min-height: 100dvh; grid-template-rows: auto auto minmax(300px, 1fr) auto; }
+  .scene { max-height: 26dvh; }
+  .goal-title { font-size: 21px; }
+  .goal-text { font-size: 14px; }
+  .bar {
+    position: sticky; bottom: 0; z-index: 5;
+    margin: 0 calc(-1 * var(--s2)) calc(-1 * max(var(--s2), env(safe-area-inset-bottom)));
+    padding: var(--s2) var(--s2) max(var(--s2), env(safe-area-inset-bottom));
+    background: linear-gradient(to bottom, rgb(0 0 0 / 0), var(--ground) 30%);
+  }
+  .coach { padding: var(--s2) var(--s2) var(--s2) var(--s3); font-size: 14px; }
+}
+.result .empty-note { margin: var(--s2) 0 0; padding: var(--s2) var(--s3); border-radius: var(--r-ctl); background: var(--current-tint); border: 1.5px solid #f6c3a3; font-size: 15px; line-height: 1.4; }

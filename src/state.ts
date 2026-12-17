@@ -172,7 +172,7 @@ export function undoLadder() {
 }
 
 export type ResultState =
-  | { kind: 'fail'; fail: string; test: number; of: number; hintOpen: boolean; newDisaster: boolean }
+  | { kind: 'fail'; fail: string; test: number; of: number; hintOpen: boolean; newDisaster: boolean; empty: boolean }
   | { kind: 'pass'; stars: number; contacts: number; lastGoal: boolean; lastLevel: boolean; line: string };
 export const result = signal<ResultState | null>(null);
 

@@ -179,7 +179,11 @@ function fail(code: string, test: number, of: number) {
   updateLevel((x) => { x.fails = fails; });
   const isNew = collect(code);
   award('firstFail');
-  result.value = { kind: 'fail', fail: code, test, of, hintOpen: fails >= 3, newDisaster: isNew };
+  const ls = levelSave.peek();
+  // beginners see the fix straight away; later the hint waits for a few tries
+  const early = save.peek().current === LEVELS[0].id && ls.goal < 2;
+  const empty = countContacts(ls.program) === 0;
+  result.value = { kind: 'fail', fail: code, test, of, hintOpen: early || fails >= 3, newDisaster: isNew, empty };
 }
 
 function pass() {

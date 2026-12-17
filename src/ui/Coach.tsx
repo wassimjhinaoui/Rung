@@ -1,7 +1,8 @@
 // The first-time guide: three short steps on level 1, goal 1, that point at
 // the next thing to tap. It reads the game state, so it never drifts out of
 // step with what the player actually did, and it never blocks anything.
-import { computed } from '@preact/signals';
+import { computed, effect } from '@preact/signals';
+import { useEffect } from 'preact/hooks';
 import { Lightbulb } from 'lucide-preact';
 import { level, levelSave, mode, result, save, updateSave } from '../state';
 import { t } from '../i18n';
@@ -23,6 +24,15 @@ export const coachStep = computed(() => {
   return placed ? 2 : 0;
 });
 
+// report each guide step the first time it is reached in this visit, so the
+// dashboard can show where new players stop
+// (started after load: Coach and Sheet import each other)
+let reported = 0;
+setTimeout(() => effect(() => {
+  const step = coachStep.value;
+  if (step > reported) { reported = step; track('coach', { step }); }
+}));
+
 export function finishCoach() {
   track('coach', { skipped: coachStep.peek() });
   updateSave((s) => { if (s.coach < COACH_DONE) s.coach = COACH_DONE; });
@@ -31,6 +41,21 @@ export function finishCoach() {
 /** the banner at the top of the ladder board */
 export function CoachBanner() {
   const step = coachStep.value;
+  // on a short screen the thing to tap can sit below the fold: bring it up
+  useEffect(() => {
+    if (step !== 0 && step !== 2) return;
+    const id = setTimeout(() => {
+      const el = document.querySelector('.coach-target');
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const bar = document.querySelector('.bar')?.getBoundingClientRect().top ?? innerHeight;
+      // scroll just enough to clear the pinned action bar, keeping the goal in sight
+      const limit = step === 2 ? innerHeight : Math.min(innerHeight, bar);
+      if (r.bottom > limit) scrollBy({ top: r.bottom - limit + 24, behavior: 'smooth' });
+      else if (r.top < 0) scrollBy({ top: r.top - 24, behavior: 'smooth' });
+    }, 400);
+    return () => clearTimeout(id);
+  }, [step]);
   if (step !== 0 && step !== 2) return null;
   return (
     <div class="coach" role="status">
