@@ -3,7 +3,7 @@
 // the program changes or a live value flips.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
-import { Share2, Trash2, Undo2 } from 'lucide-preact';
+import { Code, Share2, Trash2, Undo2 } from 'lucide-preact';
 import { countContacts, rungFlow, type Coil, type Contact, type Rung as RungT } from '../sim/ladder';
 import { signalsFor, type SignalGroup } from '../sim/levels';
 import { confirmAsk, goal, level, levelSave, live, mode, rememberLadder, toast, undoLadder, undoStack, updateLevel, type Live } from '../state';
@@ -12,7 +12,8 @@ import { clearLadder, award } from '../runner';
 import { encode } from '../share';
 import { track } from '../stats';
 import { play } from '../feedback';
-import { openCoilSheet, openSheet } from './Sheet';
+import { openCodeSheet, openCoilSheet, openSheet } from './Sheet';
+import { toStructuredText } from '../sim/st';
 import { CoachBanner, coachStep } from './Coach';
 
 // ---------- grid ----------
@@ -82,6 +83,17 @@ function addRung() {
     current: null,
     onPick: (c) => mutate((p) => { p.push({ coil: c, rows: [[]], series: [] }); }),
   });
+}
+
+function showCode() {
+  const l = level.peek();
+  const groups = new Map(signalsFor(l).map((s) => [s.id, s.group]));
+  const io = [...l.machine.inputs, ...l.machine.outputs].map((id) => ({
+    id, name: sigText(l.id, id, groups.get(id)!).name, dir: groups.get(id) === 'input' ? 'in' as const : 'out' as const,
+  }));
+  const code = toStructuredText(levelSave.peek().program, { timers: l.timers, counters: l.counters, relays: l.relays, io });
+  openCodeSheet(t('ui.codeTitle'), code);
+  track('code', { level: l.id });
 }
 
 async function share() {
@@ -163,7 +175,7 @@ export function Ladder() {
       <div class="screen-head">
         <span class={`status status-${m}`}>
           <span class="status-led" />
-          {m === 'run' ? t('ui.running') : m === 'drive' ? t('ui.testDrive') : t('ui.editing')}
+          <span class="status-text">{m === 'run' ? t('ui.running') : m === 'drive' ? t('ui.testDrive') : t('ui.editing')}</span>
         </span>
         <span class="readout">
           {count === 1 ? t('ui.contact1') : t('ui.contacts', { n: count })}
@@ -175,6 +187,7 @@ export function Ladder() {
               disabled={!undoStack.value[lv.id]?.length} onClick={() => { undoLadder(); play('tap'); }}>
               <Undo2 size={18} />
             </button>
+            <button class="icon-btn" aria-label={t('ui.showCode')} title={t('ui.showCode')} onClick={showCode}><Code size={18} /></button>
             <button class="icon-btn" aria-label={t('ui.share')} title={t('ui.share')} onClick={share}><Share2 size={18} /></button>
             <button class="icon-btn" aria-label={t('ui.resetLadder')} title={t('ui.resetLadder')}
               onClick={() => { confirmAsk.value = { text: t('ui.resetLadderConfirm'), yes: t('ui.resetLadder'), danger: true, onYes: clearLadder }; }}>

@@ -860,3 +860,19 @@ kbd {
 .scene.failing[data-fail='flood'] .water, .scene.failing[data-fail='overwhelmed'] .water, .scene.failing[data-fail='deadPump'] .water { animation: shake .09s linear 8; }
 .scene.failing[data-fail='dryRun'] .pump, .scene.failing[data-fail='twoPumps'] .pump { animation: shake .06s linear 12; }
 @media (prefers-reduced-motion: reduce) { .scene .rain .drop, .scene .inflow, .scene .pump.on { animation: none; } }
+
+/* ladder as Structured Text */
+.code-note { margin: 0 0 var(--s2); font-size: 14px; line-height: 1.45; color: var(--ink-2); }
+.code {
+  margin: 0; max-height: 46dvh; overflow: auto; padding: var(--s3);
+  border-radius: var(--r-ctl); background: var(--ink); color: #e7eef7;
+  font: 13px/1.55 ui-monospace, 'Cascadia Code', Consolas, monospace; white-space: pre; tab-size: 2;
+}
+.code:focus-visible { outline: 3px solid var(--contact); outline-offset: 2px; }
+.code-copy { width: 100%; margin-top: var(--s3); justify-content: center; gap: var(--s2); }
+/* narrow phones: the board header keeps the status light and drops its word */
+@media (max-width: 400px) {
+  .screen-head { padding-left: var(--s3); gap: var(--s1); }
+  .status-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .head-tools .icon-btn { width: 36px; }
+}

@@ -3,6 +3,7 @@ import { countContacts, evalRung, newPlc, parseRung, scan, type Program } from '
 import { DT, frameIndex, runScenario } from './machine';
 import { LEVELS, DISASTERS, signalsFor, type LevelId } from './levels';
 import { FIXES } from './hints';
+import { toStructuredText } from './st';
 
 const prog = (...rungs: string[]): Program => rungs.map(parseRung);
 const level = (id: LevelId) => LEVELS.find((l) => l.id === id)!;
@@ -253,5 +254,37 @@ describe('hint diagrams', () => {
         for (const m of fix.mark) expect(parts, `${l.id}:${code} mark ${m}`).toContain(m);
       }
     }
+  });
+});
+
+describe('structured text', () => {
+  const opts = (id: LevelId) => {
+    const l = level(id);
+    return {
+      timers: l.timers, counters: l.counters, relays: l.relays,
+      io: [...l.machine.inputs.map((s) => ({ id: s, name: s, dir: 'in' as const })), ...l.machine.outputs.map((s) => ({ id: s, name: s, dir: 'out' as const }))],
+    };
+  };
+  it('writes a seal-in, a timer and a changeover', () => {
+    const st = toStructuredText(REF.starter[3], opts('starter'));
+    expect(st).toContain('KM := (START OR KM) AND NOT STOP AND NOT OL;');
+    expect(st).toContain('T1(IN := KM, PT := T#3S);');
+    expect(st).toContain('KY := KM AND NOT T1.Q;');
+    expect(st).toContain('T2(IN := T1.Q, PT := T#500MS);');
+    expect(st).toContain('  T2 : TON;');
+    expect(st).not.toContain('  T3 :');
+  });
+  it('writes edges, counters and counter resets', () => {
+    const st = toStructuredText(REF.packer[2], opts('packer'));
+    expect(st).toContain('C1(CU := EYE, PV := 3);');
+    expect(st).toContain('NEXT_RISE(CLK := NEXT);');
+    expect(st).toContain('C1(CU := FALSE, RESET := NEXT_RISE.Q);');
+    expect(st).toContain('BELT := (START OR NEXT_RISE.Q OR BELT) AND NOT STOP AND NOT C1.Q;');
+    expect(st).toContain('  NEXT_RISE : R_TRIG;');
+  });
+  it('writes set and reset as IF blocks', () => {
+    const st = toStructuredText(REF.tank[0], opts('tank'));
+    expect(st).toContain('IF LO THEN PUMP := TRUE; END_IF;');
+    expect(st).toContain('IF HI THEN PUMP := FALSE; END_IF;');
   });
 });

@@ -2,7 +2,7 @@
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Minus, Plus, X } from 'lucide-preact';
+import { Check, Copy, Minus, Plus, X } from 'lucide-preact';
 import type { Coil, CoilKind, Contact, ContactKind, SignalId } from '../sim/ladder';
 import { coilKindsFor, contactKindsFor, signalsFor, type SignalGroup } from '../sim/levels';
 import { level } from '../state';
@@ -10,19 +10,38 @@ import { sigText, t } from '../i18n';
 import { CoachSheetNote, coachStep } from './Coach';
 
 interface Req<T> { title: string; current: T | null; onPick(v: T): void; onRemove?(): void }
-type SheetReq = ({ type: 'contact' } & Req<Contact>) | ({ type: 'coil' } & Req<Coil>);
+type SheetReq = ({ type: 'contact' } & Req<Contact>) | ({ type: 'coil' } & Req<Coil>) | { type: 'code'; title: string; code: string };
 
 export const sheetRequest = signal<SheetReq | null>(null);
 let seq = 0;
 
 export function openSheet(req: Req<Contact>) { seq++; sheetRequest.value = { type: 'contact', ...req }; }
 export function openCoilSheet(req: Req<Coil>) { seq++; sheetRequest.value = { type: 'coil', ...req }; }
+export function openCodeSheet(title: string, code: string) { seq++; sheetRequest.value = { type: 'code', title, code }; }
 export const closeSheet = () => { sheetRequest.value = null; };
 
 export function Sheet() {
   const req = sheetRequest.value;
   if (!req) return null;
+  if (req.type === 'code') return <CodeSheet key={seq} title={req.title} code={req.code} />;
   return req.type === 'contact' ? <ContactSheet key={seq} req={req} /> : <CoilSheet key={seq} req={req} />;
+}
+
+/** the ladder as Structured Text, to copy into a real PLC project */
+function CodeSheet({ title, code }: { title: string; code: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(code); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* not allowed */ }
+  };
+  return (
+    <Frame title={title} removeLabel="">
+      <p class="code-note">{t('ui.codeNote')}</p>
+      <pre class="code" tabindex={0}><code>{code}</code></pre>
+      <button class="btn primary code-copy" onClick={copy}>
+        {copied ? <Check size={18} /> : <Copy size={18} />}{copied ? t('ui.copied') : t('ui.copyCode')}
+      </button>
+    </Frame>
+  );
 }
 
 const GROUP_ORDER: SignalGroup[] = ['input', 'output', 'relay', 'timer', 'counter'];
