@@ -7,6 +7,7 @@ import type { Coil, CoilKind, Contact, ContactKind, SignalId } from '../sim/ladd
 import { coilKindsFor, contactKindsFor, signalsFor, type SignalGroup } from '../sim/levels';
 import { level } from '../state';
 import { sigText, t } from '../i18n';
+import { CoachSheetNote, coachStep } from './Coach';
 
 interface Req<T> { title: string; current: T | null; onPick(v: T): void; onRemove?(): void }
 type SheetReq = ({ type: 'contact' } & Req<Contact>) | ({ type: 'coil' } & Req<Coil>);
@@ -78,7 +79,7 @@ function SigButton({ id, group, current, help, onPick, first }: {
   useEffect(() => { if (first) ref.current?.focus({ preventScroll: true }); }, []);
   const s = sigText(level.peek().id, id, group);
   return (
-    <button ref={ref} class={`sig${current ? ' current' : ''}`} onClick={onPick}>
+    <button ref={ref} class={`sig${current ? ' current' : ''}${coachStep.value === 1 && id === 'BTN' ? ' coach-target' : ''}`} onClick={onPick}>
       <strong>{s.name}</strong>
       <span>{help}</span>
     </button>
@@ -105,6 +106,7 @@ function ContactSheet({ req }: { req: Req<Contact> }) {
         </div>
       )}
       <p class="kind-help">{t(`contactHelp.${kind}`)}</p>
+      <CoachSheetNote />
       <div class="sigs">
         {GROUP_ORDER.map((g) => {
           const ids = sigs.filter((s) => s.group === g);

@@ -637,6 +637,7 @@ kbd {
 .settings { display: grid; }
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 64px; border-bottom: 1.5px solid var(--line); }
 .set-row > span { font-weight: 700; font-size: 16px; }
+.set-note { margin: var(--s2) 0 0; max-width: 60ch; font-size: 14px; line-height: 1.45; color: var(--muted); }
 .toggle-sw { position: relative; width: 54px; height: 32px; padding: 0; border: 0; border-radius: var(--r-pill); background: var(--wire); }
 .toggle-sw .knob { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--board); box-shadow: var(--lift); transition: left .2s var(--ease-out); color: var(--coil-deep); }
 .toggle-sw.on { background: var(--coil); }
@@ -664,4 +665,29 @@ kbd {
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+/* ===================================================== FIRST-TIME GUIDE == */
+.coach {
+  display: flex; align-items: flex-start; gap: var(--s2);
+  margin: 0; padding: var(--s3) var(--s3) var(--s3) var(--s4);
+  background: var(--current-tint); border-bottom: 1.5px solid #f6c3a3;
+  color: var(--ink); font-size: 15px; line-height: 1.4;
+}
+.coach > svg { flex: none; margin-top: 1px; color: var(--current-deep); }
+.coach p { margin: 0; flex: 1; max-width: 60ch; }
+.coach-skip {
+  flex: none; min-height: 32px; margin: -4px 0 -4px auto; padding: 0 var(--s2);
+  border: 0; border-radius: var(--r-chip); background: none;
+  color: var(--current-deep); font: 700 13px var(--font-body); text-decoration: underline; text-underline-offset: 3px;
+}
+.coach-inline { margin: var(--s2) 0 var(--s1); border: 1.5px solid #f6c3a3; border-radius: var(--r-ctl); padding: var(--s2) var(--s3); }
+/* the one authored motion: whatever the guide points at breathes in orange */
+@keyframes beckon { from { box-shadow: 0 0 0 0 rgb(242 106 27 / .55); } to { box-shadow: 0 0 0 12px rgb(242 106 27 / 0); } }
+@keyframes beckon-svg { 50% { stroke-width: 5; fill: var(--current-tint); } }
+.btn.coach-target, .sig.coach-target { animation: beckon 1.4s var(--ease-out) infinite; }
+.sig.coach-target { border-color: var(--current); }
+.ladder .add.coach-target circle { stroke-dasharray: none; animation: beckon-svg 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .btn.coach-target, .sig.coach-target { animation: none; box-shadow: 0 0 0 4px var(--current-tint), 0 0 0 6px var(--current); }
 }

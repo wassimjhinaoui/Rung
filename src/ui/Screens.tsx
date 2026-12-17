@@ -317,6 +317,8 @@ export function Settings() {
         </Row>
         <Row label={t('ui.sound')}><Toggle on={st.sound} onChange={(v) => { set({ sound: v }); if (v) play('tap'); }} label={t('ui.sound')} /></Row>
         <Row label={t('ui.haptics')}><Toggle on={st.haptics} onChange={(v) => set({ haptics: v })} label={t('ui.haptics')} /></Row>
+        <Row label={t('ui.stats')}><Toggle on={st.stats} onChange={(v) => set({ stats: v })} label={t('ui.stats')} /></Row>
+        <p class="set-note">{t('ui.statsNote')}</p>
         <button class="remove" onClick={() => {
           confirmAsk.value = {
             text: t('ui.resetProgressConfirm'), yes: t('ui.erase'), danger: true,

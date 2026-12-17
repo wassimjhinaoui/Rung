@@ -10,8 +10,10 @@ import { confirmAsk, goal, level, levelSave, live, mode, toast, updateLevel, typ
 import { sigText, t } from '../i18n';
 import { clearLadder, award } from '../runner';
 import { encode } from '../share';
+import { track } from '../stats';
 import { play } from '../feedback';
 import { openCoilSheet, openSheet } from './Sheet';
+import { CoachBanner, coachStep } from './Coach';
 
 // ---------- grid ----------
 const CW = 56;        // cell width: one contact or one "+" slot
@@ -87,6 +89,7 @@ async function share() {
     if (navigator.share) await navigator.share({ title: 'Rung', url });
     else { await navigator.clipboard.writeText(url); toast({ title: t('ui.shared'), text: url, icon: 'link' }); }
     award('sharer');
+    track('share', { level: level.peek().id });
   } catch { /* cancelled */ }
 }
 
@@ -165,6 +168,7 @@ export function Ladder() {
           </span>
         )}
       </div>
+      <CoachBanner />
       <div class="screen" ref={host}>
         <svg class="ladder" width={Math.floor(width * zoom)} height={Math.ceil(height * zoom)} viewBox={`0 0 ${width} ${height}`}>
           <line class={`rail${lv_ ? ' live' : ''}`} x1={RAIL_L} y1={0} x2={RAIL_L} y2={rungsEnd + 6} />
@@ -229,12 +233,13 @@ function Rung({ rung, ri, top, l, coilX, railR, live: lv, locked, name, canRemov
     ));
     out.push(
       <AddSlot key={`r${i}add`} x={cellX(row.length)} y={y} hidden={locked}
+        beckon={coachStep.value === 0 && ri === 0 && i === 0}
         label={`${t('ui.addContact')}: ${coilName}`}
         onTap={() => addAt({ rung: ri, kind: 'row', row: i, index: row.length })} />,
     );
   });
 
-  if (empty && !locked && ri === 0) {
+  if (empty && !locked && ri === 0 && coachStep.value < 0) {
     out.push(<text key="hint" class="hint" x={cellX(1) - CW / 2 + 6} y={y0 - 12}>{t('ui.tapToAdd')}</text>);
   }
 
@@ -343,10 +348,12 @@ function CoilSym({ coil, x, y, on, done, live: lv, label, locked, onTap }: {
   );
 }
 
-function AddSlot({ x, y, hidden, label, onTap }: { x: number; y: number; hidden: boolean; label: string; onTap(): void }) {
+function AddSlot({ x, y, hidden, label, onTap, beckon }: {
+  x: number; y: number; hidden: boolean; label: string; onTap(): void; beckon?: boolean;
+}) {
   if (hidden) return null;
   return (
-    <g class="add tap" role="button" tabIndex={0} aria-label={label} onClick={onTap} onKeyDown={keyTap(onTap)}>
+    <g class={`add tap${beckon ? ' coach-target' : ''}`} role="button" tabIndex={0} aria-label={label} onClick={onTap} onKeyDown={keyTap(onTap)}>
       <rect class="hit" x={x - CW / 2} y={y - RH / 2} width={CW} height={RH} />
       <circle cx={x} cy={y} r={15} />
       <path d={`M${x - 6} ${y}H${x + 6}M${x} ${y - 6}V${y + 6}`} />

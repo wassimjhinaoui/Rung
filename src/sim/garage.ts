@@ -84,6 +84,8 @@ function sc(id: string, o: {
 }
 
 export const GARAGE_SCENARIOS = {
+  // the first goal ever: hold the button the whole way, no memory needed
+  holdOpen: sc('holdOpen', { pos: 0, hold: [0.4, 3.0], duration: 4, end: 'open' }),
   open: sc('open', { pos: 0, presses: [0.4], duration: 4.2, end: 'open' }),
   close: sc('close', { pos: 1, presses: [0.4], duration: 4.2, end: 'closed' }),
   roundTrip: sc('roundTrip', { pos: 0, presses: [0.4, 3.8], duration: 7.4, end: 'closed' }),

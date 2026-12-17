@@ -38,6 +38,7 @@ export const LEVELS: Level[] = [
     relays: [], timers: [], counters: [],
     start: [out('UP'), out('DOWN')],
     goals: [
+      { id: 'hold', scenarios: [G.holdOpen], par: 1 },
       { id: 'open', scenarios: [G.open], par: 3 },
       { id: 'close', scenarios: [G.open, G.close, G.roundTrip], par: 8 },
       { id: 'pressed', scenarios: [G.open, G.close, G.midOpen, G.midClose, G.held], par: 8 },

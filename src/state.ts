@@ -16,7 +16,7 @@ export interface LevelSave {
 }
 
 export type Speed = 1 | 2 | 4;
-export interface Settings { speed: Speed; sound: boolean; haptics: boolean }
+export interface Settings { speed: Speed; sound: boolean; haptics: boolean; stats: boolean }
 
 export interface Save {
   v: 2;
@@ -30,6 +30,10 @@ export interface Save {
   disasters: string[];
   achievements: string[];
   settings: Settings;
+  /** one-off save upgrades already applied */
+  migrations: string[];
+  /** steps of the first-time guide the player has finished */
+  coach: number;
 }
 
 const KEY = 'rung.save.v2';
@@ -47,8 +51,24 @@ export const freshSave = (): Save => ({
   levels: Object.fromEntries(LEVELS.map((l) => [l.id, freshLevel(l.id)])) as Record<LevelId, LevelSave>,
   disasters: [],
   achievements: [],
-  settings: { speed: 1, sound: true, haptics: true },
+  settings: { speed: 1, sound: true, haptics: true, stats: true },
+  migrations: ['garageHold'],
+  coach: 0,
 });
+
+/** Level 1 gained an easier first goal. Shift old garage progress past it;
+ *  anyone who had played level 1 clearly knows how to hold a button. */
+function addGarageHold(s: Save) {
+  if (s.migrations.includes('garageHold')) return;
+  s.migrations.push('garageHold');
+  const g = s.levels.garage;
+  const played = g.stars.some(Boolean) || g.unlocked > 0 || g.goal > 0;
+  if (!played) return;
+  g.stars = [3, ...g.stars];
+  g.goal += 1;
+  g.unlocked += 1;
+  s.coach = 99;
+}
 
 /** The first version stored only the garage, with contacts as {sig, nc}. */
 function migrateV1(old: any): Save {
@@ -76,11 +96,16 @@ function load(): Save {
       const s = JSON.parse(raw);
       if (s?.v === 2) {
         const f = freshSave();
-        return { ...f, ...s, levels: { ...f.levels, ...s.levels }, settings: { ...f.settings, ...s.settings } };
+        const merged: Save = {
+          ...f, ...s, levels: { ...f.levels, ...s.levels }, settings: { ...f.settings, ...s.settings },
+          migrations: s.migrations ?? [], coach: s.coach ?? 0,
+        };
+        addGarageHold(merged);
+        return merged;
       }
     }
     const old = localStorage.getItem(OLD_KEY);
-    if (old) return migrateV1(JSON.parse(old));
+    if (old) { const m = migrateV1(JSON.parse(old)); m.migrations = []; addGarageHold(m); return m; }
   } catch { /* damaged save: start over */ }
   return freshSave();
 }

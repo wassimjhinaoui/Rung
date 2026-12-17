@@ -84,6 +84,8 @@ export const en = {
     lang: 'Language',
     sound: 'Sound',
     haptics: 'Vibration',
+    stats: 'Share anonymous play stats',
+    statsNote: 'Helps us see which puzzles are too hard. We record goals, test results and timings with a random device number. No name, email or location.',
     defaultSpeed: 'Animation speed',
     on: 'On',
     off: 'Off',
@@ -128,12 +130,14 @@ export const en = {
         DOWN: sig('Motor down', 'Down', 'the motor is lowering', 'the motor is not lowering'),
       },
       goals: {
-        open: { title: 'Open up', text: 'Press the remote: the door opens and stops at the top.' },
+        hold: { title: 'Hold to open', text: 'While someone holds the remote button, the motor lifts the door.' },
+        open: { title: 'Open up', text: 'Now a quick press must open the door all the way, and it must stop at the top.' },
         close: { title: 'Close it', text: 'Press again when it is open: the door closes and stops at the bottom. Never run the motor both ways at once.' },
         pressed: { title: 'Pressed too much', text: 'People press the remote mid-way, or hold it down. Nothing may jam or break.' },
         car: { title: 'Mind the car', text: 'Never close the door on the car.' },
       },
       scenarios: {
+        holdOpen: 'Door is closed. The owner holds the remote button until the door is open.',
         open: 'Door is closed. The owner presses the remote once.',
         close: 'Door is open. The owner presses the remote once.',
         roundTrip: 'Open it, wait, then close it again.',
@@ -148,7 +152,7 @@ export const en = {
         overTop: { headline: 'The motor kept pulling after the door reached the top. Something snapped.', hint: 'Add the top switch as a normally closed contact to the Motor up rung, so reaching the top cuts the motor.' },
         overBottom: { headline: 'The motor kept pushing after the door hit the floor. The panels buckled.', hint: 'Add the bottom switch as a normally closed contact to the Motor down rung.' },
         carHit: { headline: 'The door came down on the car roof.', hint: 'The car eye is on while something is under the door. Use it as a normally closed contact in the Motor down rung.' },
-        noMove: { headline: 'The remote was pressed. Nothing moved.', hint: 'Start with a Remote contact in the motor rung. Rungs light up green when power gets through.' },
+        noMove: { headline: 'The remote was pressed. Nothing moved.', hint: 'Start with a Remote contact in the motor rung. Wires turn orange where power gets through.' },
         stalled: { headline: 'The door stopped part way.', hint: 'The remote is only pressed for a moment. Add a contact of the motor itself on a parallel branch, so the motor keeps itself running.' },
         wrongEnd: { headline: 'The door ended up at the wrong end.', hint: 'Check which way each press sends the door. The top and bottom switches tell you where it is now.' },
       },
@@ -269,6 +273,12 @@ export const en = {
     counter: { name: 'Up counter', body: 'Adds one each time its rung gets power. Its contact turns on at the preset. A Reset coil sets it back to zero.' },
   },
 
+  coach: {
+    step0: 'Power flows from the left rail, through contacts, to the coil on the right. Tap the + on the Up rung to add a contact.',
+    step1: 'Pick Remote. This contact closes while someone holds the remote button.',
+    step2: 'Now power reaches the Up coil while the remote is held, and the motor lifts the door. Press Run tests to try it.',
+    skip: 'Skip guide',
+  },
   achievements: {
     firstRun: { name: 'Power on', desc: 'Run your first test.' },
     firstFail: { name: 'Learning by breaking', desc: 'Fail a test. Everyone does.' },

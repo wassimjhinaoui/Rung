@@ -86,6 +86,8 @@ export const fr: Dict = {
     lang: 'Langue',
     sound: 'Son',
     haptics: 'Vibration',
+    stats: 'Partager des stats de jeu anonymes',
+    statsNote: 'Nous aide à voir quels puzzles sont trop durs. On enregistre les objectifs, les résultats des tests et les durées avec un numéro d\'appareil aléatoire. Ni nom, ni e-mail, ni position.',
     defaultSpeed: 'Vitesse d\'animation',
     on: 'Activé',
     off: 'Désactivé',
@@ -130,12 +132,14 @@ export const fr: Dict = {
         DOWN: sig('Moteur descente', 'Descente', 'le moteur descend', 'le moteur ne descend pas'),
       },
       goals: {
-        open: { title: 'Ouvrir', text: 'Appui sur la télécommande : la porte s\'ouvre et s\'arrête en haut.' },
+        hold: { title: 'Maintenir pour ouvrir', text: 'Tant qu\'on maintient le bouton de la télécommande, le moteur lève la porte.' },
+        open: { title: 'Ouvrir', text: 'Maintenant un simple appui doit ouvrir la porte jusqu\'au bout, et elle doit s\'arrêter en haut.' },
         close: { title: 'Fermer', text: 'Nouvel appui quand elle est ouverte : la porte se ferme et s\'arrête en bas. Jamais les deux sens en même temps.' },
         pressed: { title: 'Trop d\'appuis', text: 'On appuie en pleine course, ou on garde le doigt dessus. Rien ne doit coincer ni casser.' },
         car: { title: 'Attention à la voiture', text: 'Ne jamais fermer la porte sur la voiture.' },
       },
       scenarios: {
+        holdOpen: 'Porte fermée. Le propriétaire maintient le bouton jusqu\'à l\'ouverture complète.',
         open: 'Porte fermée. Le propriétaire appuie une fois.',
         close: 'Porte ouverte. Le propriétaire appuie une fois.',
         roundTrip: 'On ouvre, on attend, on referme.',
@@ -150,7 +154,7 @@ export const fr: Dict = {
         overTop: { headline: 'Le moteur a continué de tirer en haut. Quelque chose a cassé.', hint: 'Ajoutez le fin de course haut en contact fermé dans l\'échelon Moteur montée.' },
         overBottom: { headline: 'Le moteur a continué de pousser au sol. Les panneaux ont plié.', hint: 'Ajoutez le fin de course bas en contact fermé dans l\'échelon Moteur descente.' },
         carHit: { headline: 'La porte est descendue sur le toit de la voiture.', hint: 'La cellule est active quand quelque chose est sous la porte. Utilisez-la en contact fermé dans l\'échelon Moteur descente.' },
-        noMove: { headline: 'On a appuyé. Rien n\'a bougé.', hint: 'Commencez par un contact Télécommande dans l\'échelon moteur. Les échelons alimentés s\'allument en vert.' },
+        noMove: { headline: 'On a appuyé. Rien n\'a bougé.', hint: 'Commencez par un contact Télécommande dans l\'échelon moteur. Les fils deviennent orange là où le courant passe.' },
         stalled: { headline: 'La porte s\'est arrêtée à mi-course.', hint: 'L\'appui ne dure qu\'un instant. Ajoutez un contact du moteur lui-même sur une branche parallèle : c\'est l\'auto-maintien.' },
         wrongEnd: { headline: 'La porte a fini du mauvais côté.', hint: 'Vérifiez le sens de chaque appui. Les fins de course disent où est la porte.' },
       },
@@ -271,6 +275,12 @@ export const fr: Dict = {
     counter: { name: 'Compteur', body: 'Ajoute un à chaque fois que son échelon s\'alimente. Son contact s\'active à la consigne. Une mise à 0 le remet à zéro.' },
   },
 
+  coach: {
+    step0: 'Le courant part du rail de gauche, traverse les contacts et arrive à la bobine de droite. Touchez le + de l\'échelon Montée pour ajouter un contact.',
+    step1: 'Choisissez Télécommande. Ce contact se ferme tant qu\'on maintient le bouton de la télécommande.',
+    step2: 'Le courant arrive maintenant à la bobine Montée tant qu\'on maintient la télécommande, et le moteur lève la porte. Appuyez sur Tester pour essayer.',
+    skip: 'Passer le guide',
+  },
   achievements: {
     firstRun: { name: 'Sous tension', desc: 'Lancez votre premier test.' },
     firstFail: { name: 'Apprendre en cassant', desc: 'Ratez un test. Tout le monde y passe.' },

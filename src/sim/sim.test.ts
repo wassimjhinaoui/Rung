@@ -15,6 +15,7 @@ function fails(id: LevelId, goal: number, p: Program) {
 // One known-good answer per goal, at par.
 const REF: Record<LevelId, Program[]> = {
   garage: [
+    prog('UP = BTN'),
     prog('UP = (BTN | UP) & !TOP'),
     prog('UP = (BTN | UP) & !TOP & !DOWN', 'DOWN = (BTN & TOP | DOWN) & !BOT'),
     prog('UP = (BTN | UP) & !TOP & !DOWN', 'DOWN = (BTN & TOP | DOWN) & !BOT'),
@@ -107,12 +108,14 @@ describe('reference solutions pass every goal at par', () => {
 describe('typical mistakes fail visibly', () => {
   const has = (id: LevelId, g: number, p: Program, f: string) => expect(fails(id, g, p)).toContain(f);
 
-  it('garage: no seal-in stalls', () => has('garage', 0, prog('UP = BTN & !TOP'), 'stalled'));
-  it('garage: no top switch overruns', () => has('garage', 0, prog('UP = BTN | UP'), 'overTop'));
+  it('garage: no seal-in stalls', () => has('garage', 1, prog('UP = BTN & !TOP'), 'stalled'));
+  it('garage: no top switch overruns', () => has('garage', 1, prog('UP = BTN | UP'), 'overTop'));
   it('garage: empty program does nothing', () => has('garage', 0, prog('UP = '), 'noMove'));
+  it('garage: holding the remote to open is not enough once it must stay open', () =>
+    has('garage', 1, REF.garage[0], 'stalled'));
   it('garage: no interlock drives both ways', () =>
-    has('garage', 1, prog('UP = (BTN | UP) & !TOP', 'DOWN = (BTN | DOWN) & !BOT'), 'both'));
-  it('garage: no car eye hits the car', () => has('garage', 3, REF.garage[2], 'carHit'));
+    has('garage', 2, prog('UP = (BTN | UP) & !TOP', 'DOWN = (BTN | DOWN) & !BOT'), 'both'));
+  it('garage: no car eye hits the car', () => has('garage', 4, REF.garage[3], 'carHit'));
 
   it('tank: empty program runs dry', () => has('tank', 0, prog('PUMP = '), 'dry'));
   it('tank: no hysteresis chatters', () => has('tank', 0, prog('PUMP = LO'), 'chatter'));

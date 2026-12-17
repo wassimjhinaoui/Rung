@@ -10,6 +10,7 @@ import {
 } from './state';
 import { dict, t } from './i18n';
 import { play as sfx } from './feedback';
+import { goalOpened, ran, track } from './stats';
 
 // ---------- what the ladder and scene show ----------
 const round = (r: Record<string, number>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Math.floor(v * 10) / 10]));
@@ -98,11 +99,20 @@ export function cycleSpeed() {
 
 export async function runTests() {
   stopDrive();
+  // the first-time guide ends the moment the player presses Run
+  if (save.peek().coach < 3) { track('coach', { done: true }); updateSave((s) => { s.coach = 3; }); }
   const l = level.peek();
   const ls = levelSave.peek();
   const g = goal.peek();
   const sigs = signalsFor(l).map((s) => s.id);
   const results: Result[] = g.scenarios.map((sc) => runScenario(l.machine, ls.program, sc, sigs));
+  // the outcome is known before playback, so it counts even if they stop watching
+  const failed = results.findIndex((r) => r.fail);
+  const n = countContacts(ls.program);
+  ran({
+    level: l.id, goal: ls.goal, contacts: n, pass: failed < 0,
+    fail: failed < 0 ? null : results[failed].fail, test: failed, stars: failed < 0 ? stars(n, g.par) : 0,
+  });
   stopRun();
   const tk: Token = (token = { stop: false });
   batch(() => {
@@ -198,6 +208,7 @@ export function goToGoal(i: number) {
   updateLevel((x) => { x.goal = i; x.fails = 0; });
   result.value = null;
   resetScene();
+  goalOpened(save.peek().current, i);
 }
 
 export function nextGoal() {
@@ -218,6 +229,7 @@ export function openLevel(id: LevelId) {
     screen.value = 'game';
   });
   resetScene();
+  goalOpened(id, save.peek().levels[id].goal);
   if (first && levelIndex(id) > 0) {
     const blocks = LEVELS[levelIndex(id)].teaches.map((b) => dict.peek().blocks[b].name).join(', ');
     toast({ title: t('ui.unlocked'), text: blocks, icon: 'unlock' });
@@ -253,6 +265,7 @@ export const pressDrive = (id: string, down: boolean) => {
 const MIN_PRESS_MS = 150;
 
 export function startDrive() {
+  track('drive', { level: save.peek().current, goal: levelSave.peek().goal });
   result.value = null;
   mode.value = 'drive';
   driveInput.value = {};

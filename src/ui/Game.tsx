@@ -12,6 +12,8 @@ import { SCENES, type Scene } from './scenes';
 import { Ladder } from './Ladder';
 import { Sheet, closeSheet } from './Sheet';
 import { StarRow } from './bits';
+import { coachStep } from './Coach';
+import { track } from '../stats';
 
 export function Game() {
   useSignalEffect(() => { document.body.dataset.mode = mode.value; });
@@ -136,7 +138,7 @@ function Bar() {
         <Wrench size={18} />
         {m === 'drive' ? t('ui.backToEditing') : t('ui.testDrive')}
       </button>
-      <button class={`btn primary run${m === 'run' ? ' stop' : ''}`} onClick={() => { closeSheet(); m === 'run' ? stopRun() : runTests(); }}>
+      <button class={`btn primary run${m === 'run' ? ' stop' : ''}${coachStep.value === 2 ? ' coach-target' : ''}`} onClick={() => { closeSheet(); m === 'run' ? stopRun() : runTests(); }}>
         {m === 'run' ? <Square size={16} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
         {m === 'run' ? t('ui.stop') : t('ui.runTests')}
       </button>
@@ -160,7 +162,8 @@ function ResultPanel() {
         <h2>{f.headline}</h2>
         <p class="result-meta">{t('ui.failedOf', { n: r.test + 1, total: r.of })}</p>
         {r.newDisaster && <p class="chip"><Skull size={14} />{t('ui.newDisaster')}</p>}
-        <details open={r.hintOpen}><summary>{t('ui.showHint')}</summary><p>{f.hint}</p></details>
+        <details open={r.hintOpen}
+          onToggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open && !r.hintOpen) track('hint', { level: level.peek().id, goal: levelSave.peek().goal, fail: r.fail }); }}><summary>{t('ui.showHint')}</summary><p>{f.hint}</p></details>
         <div class="result-actions">
           <button class="btn" onClick={() => runTests()}>{t('ui.watchAgain')}</button>
           <button class="btn primary" ref={primary} onClick={close}>{t('ui.fixLadder')}</button>

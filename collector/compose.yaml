@@ -1,0 +1,17 @@
+# Rung stats collector. Listens on the host's loopback only; nginx in front
+# terminates HTTPS. Data lives in ./data (one SQLite file).
+services:
+  rung-stats:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:19300:8080"
+    environment:
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS}
+      DASH_PASSWORD: ${DASH_PASSWORD}
+    volumes:
+      - ./data:/data
+    mem_limit: 128m
+    cpus: 0.5
+    read_only: true
+    tmpfs: [/tmp]
