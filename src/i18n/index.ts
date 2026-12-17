@@ -31,7 +31,14 @@ function lookup(d: unknown, path: string): unknown {
 export function t(path: string, params?: Record<string, string | number>): string {
   let s = lookup(dict.value, path) ?? lookup(en, path);
   if (typeof s !== 'string') return path;
-  if (params) for (const [k, v] of Object.entries(params)) s = (s as string).replaceAll(`{${k}}`, String(v));
+  if (params) {
+    // plurals: {n|contact|contacts} picks a word by the number (French counts 0 and 1 as singular)
+    s = (s as string).replace(/\{(\w+)\|([^|}]*)\|([^}]*)\}/g, (_, k, one, many) => {
+      const v = Number(params[k]);
+      return v === 1 || (v === 0 && dict.value === fr) ? one : many;
+    });
+    for (const [k, v] of Object.entries(params)) s = (s as string).replaceAll(`{${k}}`, String(v));
+  }
   return s as string;
 }
 

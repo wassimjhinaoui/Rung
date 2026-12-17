@@ -798,3 +798,14 @@ kbd {
   .coach { padding: var(--s2) var(--s2) var(--s2) var(--s3); font-size: 14px; }
 }
 .result .empty-note { margin: var(--s2) 0 0; padding: var(--s2) var(--s3); border-radius: var(--r-ctl); background: var(--current-tint); border: 1.5px solid #f6c3a3; font-size: 15px; line-height: 1.4; }
+
+/* phones: test-drive buttons sit in a row under the machine instead of
+   covering a third of it (the crossing's lights were hidden behind them) */
+@media (max-width: 599px) {
+  .drive-controls {
+    position: static; width: auto; flex-direction: row; flex-wrap: wrap;
+    padding: var(--s2); background: var(--board); border-top: 1.5px solid var(--line);
+  }
+  .drive-controls .btn { flex: 1 1 0; width: auto; min-width: 96px; justify-content: center; }
+  [data-mode='drive'] .caption { left: var(--s2); bottom: auto; top: var(--s2); }
+}
