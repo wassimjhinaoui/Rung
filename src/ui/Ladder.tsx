@@ -193,7 +193,7 @@ export function Ladder() {
               live={lv_} locked={locked} name={name} canRemove={program.length > 1} />
           ))}
           {!locked && (
-            <g class="tap add-rung" role="button" tabIndex={0} aria-label={t('ui.addRung')} onClick={addRung} onKeyDown={keyTap(addRung)}>
+            <g class="tap add-rung" role="button" tabindex={0} aria-label={t('ui.addRung')} onClick={addRung} onKeyDown={keyTap(addRung)}>
               <rect class="hit" x={RAIL_L} y={rungsEnd + 4} width={railR - RAIL_L} height={ADD_RUNG_H - 8} />
               <rect class="frame" x={RAIL_L + 6} y={rungsEnd + 8} width={railR - RAIL_L - 12} height={ADD_RUNG_H - 16} rx={6} />
               <text x={(RAIL_L + railR) / 2} y={rungsEnd + 8 + (ADD_RUNG_H - 16) / 2 + 4.5} text-anchor="middle">{t('ui.addRung')}</text>
@@ -297,7 +297,7 @@ export function Rung({ rung, ri, top, l, coilX, railR, live: lv, locked, name, c
   if (!locked) {
     const add = () => addAt({ rung: ri, kind: 'newRow' });
     out.push(
-      <g key="branch" class="tap branch" role="button" tabIndex={0} aria-label={`${t('ui.addBranch')}: ${coilName}`}
+      <g key="branch" class="tap branch" role="button" tabindex={0} aria-label={`${t('ui.addBranch')}: ${coilName}`}
         onClick={add} onKeyDown={keyTap(add)}>
         <rect class="hit" x={RAIL_L} y={by - BRANCH_H / 2} width={150} height={BRANCH_H} />
         <line class="wire open" x1={RAIL_L} y1={by} x2={RAIL_L + LEAD + 18} y2={by} />
@@ -326,7 +326,7 @@ function ContactSym({ c, x, y, live: lv, label, powered, passes, locked, onTap, 
   const conducting = !!lv && (c.kind === 'nc' ? !v : c.kind === 'rise' ? v && !lv.prev[c.sig] : v);
   const aria = `${t(`contactKinds.${c.kind}`)}: ${label.name}`;
   return (
-    <g class={`contact tap${conducting ? ' conducting' : ''}${fix ? ' fix' : ''}`} role="button" tabIndex={locked ? -1 : 0} aria-label={aria}
+    <g class={`contact tap${conducting ? ' conducting' : ''}${fix ? ' fix' : ''}`} role="button" tabindex={locked ? -1 : 0} aria-label={aria}
       aria-disabled={locked} onClick={locked ? undefined : onTap} onKeyDown={locked ? undefined : keyTap(onTap)}>
       <rect class="hit" x={x - CW / 2} y={y - RH / 2} width={CW} height={RH} />
       <rect class="focus-ring" x={x - CW / 2 + 3} y={y - 20} width={CW - 6} height={RH - 8} rx={6} />
@@ -355,7 +355,7 @@ function CoilSym({ coil, x, y, on, done, live: lv, label, locked, onTap, fix }: 
   if (coil.kind === 'ctu') readout = lv ? `${lv.count[coil.target] ?? 0}/${coil.preset}` : `= ${coil.preset}`;
   const lit = box ? done : coil.kind === 'out' ? on : on;
   return (
-    <g class={`coil tap ${coil.kind}${lit ? ' on' : ''}${(coil.kind === 'tof' ? done && !on : box && on) ? ' timing' : ''}`} role="button" tabIndex={locked ? -1 : 0}
+    <g class={`coil tap ${coil.kind}${lit ? ' on' : ''}${(coil.kind === 'tof' ? done && !on : box && on) ? ' timing' : ''}`} role="button" tabindex={locked ? -1 : 0}
       aria-label={`${t(`coils.${coil.kind}`)}: ${label}`} aria-disabled={locked}
       onClick={locked ? undefined : onTap} onKeyDown={locked ? undefined : keyTap(onTap)}>
       <rect class="hit" x={x - 40} y={y - RH / 2} width={80} height={RH} />
@@ -385,7 +385,7 @@ function AddSlot({ x, y, hidden, label, onTap, beckon }: {
 }) {
   if (hidden) return null;
   return (
-    <g class={`add tap${beckon ? ' coach-target' : ''}`} role="button" tabIndex={0} aria-label={label} onClick={onTap} onKeyDown={keyTap(onTap)}>
+    <g class={`add tap${beckon ? ' coach-target' : ''}`} role="button" tabindex={0} aria-label={label} onClick={onTap} onKeyDown={keyTap(onTap)}>
       <rect class="hit" x={x - CW / 2} y={y - RH / 2} width={CW} height={RH} />
       <circle cx={x} cy={y} r={15} />
       <path d={`M${x - 6} ${y}H${x + 6}M${x} ${y - 6}V${y + 6}`} />

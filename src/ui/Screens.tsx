@@ -89,7 +89,7 @@ function BrandRung() {
     <svg class={`brand-rung${on ? ' live' : ''}`} viewBox="0 0 360 96" role="img" aria-label="Rung">
       <path class="rail" d="M8 6V90M352 6V90" />
       <path class="wire" d="M8 48H134M186 48H262M318 48H352" />
-      <g class="press" tabIndex={0} role="button" aria-pressed={on} aria-label={t('ui.pressMe')}
+      <g class="press" tabindex={0} role="button" aria-pressed={on} aria-label={t('ui.pressMe')}
         onPointerDown={() => press(true)} onPointerUp={() => press(false)} onPointerLeave={() => press(false)}
         onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); press(true); } }}
         onKeyUp={() => press(false)}>
