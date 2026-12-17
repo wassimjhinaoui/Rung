@@ -876,3 +876,9 @@ kbd {
   .status-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .head-tools .icon-btn { width: 36px; }
 }
+.move-rung { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin-top: var(--s4); }
+.move-rung .btn { justify-content: center; gap: var(--s1); font-size: 14px; padding: 0 var(--s2); }
+.move-rung .btn:disabled { opacity: .4; }
+.move-rung { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin-top: var(--s4); }
+.move-rung .btn { justify-content: center; gap: var(--s1); font-size: 14px; padding: 0 var(--s2); }
+.move-rung .btn:disabled { opacity: .4; }

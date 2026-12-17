@@ -74,6 +74,11 @@ function editCoil(ri: number, current: Coil, canRemove: boolean) {
     current,
     onPick: (c) => mutate((p) => { p[ri].coil = c; }),
     onRemove: canRemove ? () => mutate((p) => { p.splice(ri, 1); }) : undefined,
+    // the PLC solves rungs top to bottom, so order can matter
+    onMove: {
+      up: ri > 0 ? () => mutate((p) => { [p[ri - 1], p[ri]] = [p[ri], p[ri - 1]]; }) : undefined,
+      down: ri < levelSave.peek().program.length - 1 ? () => mutate((p) => { [p[ri + 1], p[ri]] = [p[ri], p[ri + 1]]; }) : undefined,
+    },
   });
 }
 

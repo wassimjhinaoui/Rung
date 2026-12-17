@@ -51,6 +51,8 @@ export const fr: Dict = {
     undo: 'Annuler',
     newLevel: 'Nouveau niveau',
     showCode: 'Voir le code',
+    moveUp: 'Monter l\'échelon',
+    moveDown: 'Descendre l\'échelon',
     codeTitle: 'Votre échelle en texte structuré',
     codeNote: 'La même logique en texte structuré IEC 61131-3 (ST), accepté par Siemens, Schneider, Codesys et la plupart des automates.',
     copyCode: 'Copier le code',

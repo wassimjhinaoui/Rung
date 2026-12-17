@@ -2,14 +2,14 @@
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Check, Copy, Minus, Plus, X } from 'lucide-preact';
+import { ArrowDown, ArrowUp, Check, Copy, Minus, Plus, X } from 'lucide-preact';
 import type { Coil, CoilKind, Contact, ContactKind, SignalId } from '../sim/ladder';
 import { coilKindsFor, contactKindsFor, signalsFor, type SignalGroup } from '../sim/levels';
 import { level } from '../state';
 import { sigText, t } from '../i18n';
 import { CoachSheetNote, coachStep } from './Coach';
 
-interface Req<T> { title: string; current: T | null; onPick(v: T): void; onRemove?(): void }
+interface Req<T> { title: string; current: T | null; onPick(v: T): void; onRemove?(): void; onMove?: { up?(): void; down?(): void } }
 type SheetReq = ({ type: 'contact' } & Req<Contact>) | ({ type: 'coil' } & Req<Coil>) | { type: 'code'; title: string; code: string };
 
 export const sheetRequest = signal<SheetReq | null>(null);
@@ -215,6 +215,12 @@ function CoilSheet({ req }: { req: Req<Coil> }) {
           );
         })}
       </div>
+      {req.onMove && (req.onMove.up || req.onMove.down) && (
+        <div class="move-rung">
+          <button class="btn" disabled={!req.onMove.up} onClick={() => { closeSheet(); req.onMove!.up!(); }}><ArrowUp size={18} />{t('ui.moveUp')}</button>
+          <button class="btn" disabled={!req.onMove.down} onClick={() => { closeSheet(); req.onMove!.down!(); }}><ArrowDown size={18} />{t('ui.moveDown')}</button>
+        </div>
+      )}
     </Frame>
   );
 }

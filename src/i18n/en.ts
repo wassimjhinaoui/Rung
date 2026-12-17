@@ -49,6 +49,8 @@ export const en = {
     undo: 'Undo',
     newLevel: 'New level',
     showCode: 'Show as code',
+    moveUp: 'Move rung up',
+    moveDown: 'Move rung down',
     codeTitle: 'Your ladder as Structured Text',
     codeNote: 'The same logic in IEC 61131-3 Structured Text, which Siemens, Schneider, Codesys and most other PLCs accept.',
     copyCode: 'Copy code',
