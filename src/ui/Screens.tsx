@@ -1,7 +1,7 @@
 // Menu, level map, manual and settings.
 import type { ComponentChildren } from 'preact';
 import {
-  BookOpen, Check, CircleHelp, ChevronLeft, ChevronRight, Lock, Map as MapIcon, Settings as Cog, Skull, Trophy,
+  BookOpen, Check, CircleHelp, ChevronLeft, ChevronRight, ListOrdered, Lock, Map as MapIcon, Settings as Cog, Skull, Trophy,
 } from 'lucide-preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ALL_BLOCKS, DISASTERS, LEVELS, levelIndex, levelTeaching, signalsFor, type BlockId, type LevelId } from '../sim/levels';
@@ -206,6 +206,15 @@ export function Manual() {
 function Blocks() {
   return (
     <ul class="cards">
+      <li class="block-card scan-card">
+        <h3><ListOrdered size={22} aria-hidden="true" />{t('ui.scanTitle')}</h3>
+        <ol class="scan-steps">
+          <li>{t('ui.scan1')}</li>
+          <li>{t('ui.scan2')}</li>
+          <li>{t('ui.scan3')}</li>
+        </ol>
+        <p>{t('ui.scanNote')}</p>
+      </li>
       {ALL_BLOCKS.map((b) => {
         const lvl = levelTeaching(b);
         const d = dict.value.blocks[b];

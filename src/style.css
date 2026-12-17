@@ -882,3 +882,6 @@ kbd {
 .move-rung { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin-top: var(--s4); }
 .move-rung .btn { justify-content: center; gap: var(--s1); font-size: 14px; padding: 0 var(--s2); }
 .move-rung .btn:disabled { opacity: .4; }
+.scan-card h3 svg { color: var(--current-deep); }
+.scan-card p { padding-top: var(--s2); }
+.scan-steps { margin: var(--s1) var(--s4) 0; padding-left: 1.3em; display: grid; gap: 4px; font-weight: 700; color: var(--ink); }
