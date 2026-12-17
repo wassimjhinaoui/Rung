@@ -275,7 +275,7 @@ kbd {
 /* result sheet */
 .result {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-  max-width: 560px; margin: 0 auto;
+  max-width: 560px; margin: 0 auto; max-height: calc(100dvh - 12px); overflow-y: auto; overscroll-behavior: contain;
   padding: var(--s5) var(--s5) max(var(--s4), env(safe-area-inset-bottom));
   background: var(--board); border: 1.5px solid var(--line); border-bottom: 0;
   border-radius: var(--r-board) var(--r-board) 0 0;
@@ -722,3 +722,11 @@ kbd {
 @media (prefers-reduced-motion: reduce) {
   .btn.coach-target, .sig.coach-target { animation: none; box-shadow: 0 0 0 4px var(--current-tint), 0 0 0 6px var(--current); }
 }
+
+/* hint diagrams: the piece of ladder that fixes a failure */
+.hint-body { display: grid; gap: var(--s2); justify-items: start; }
+.hint-ladder { max-width: 100%; height: auto; background: radial-gradient(circle, var(--peg) 1.3px, transparent 1.6px) 0 0 / 20px 20px, var(--board);
+  border: 1.5px solid var(--line); border-radius: var(--r-ctl); padding: 6px 4px; box-sizing: content-box; }
+.ladder .fix-ring { fill: var(--current-tint); stroke: var(--current); stroke-width: 2; stroke-dasharray: 5 4; }
+.ladder .ghost-chip { fill: none; stroke: var(--wire); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.ladder .ghost-dots { fill: var(--muted); font-weight: 700; font-size: 16px; }

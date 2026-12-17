@@ -14,6 +14,7 @@ import { Sheet, closeSheet } from './Sheet';
 import { StarRow } from './bits';
 import { coachStep } from './Coach';
 import { track } from '../stats';
+import { HintFix } from './HintFix';
 
 export function Game() {
   useSignalEffect(() => { document.body.dataset.mode = mode.value; });
@@ -163,7 +164,7 @@ function ResultPanel() {
         <p class="result-meta">{t('ui.failedOf', { n: r.test + 1, total: r.of })}</p>
         {r.newDisaster && <p class="chip"><Skull size={14} />{t('ui.newDisaster')}</p>}
         <details open={r.hintOpen}
-          onToggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open && !r.hintOpen) track('hint', { level: level.peek().id, goal: levelSave.peek().goal, fail: r.fail }); }}><summary>{t('ui.showHint')}</summary><p>{f.hint}</p></details>
+          onToggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open && !r.hintOpen) track('hint', { level: level.peek().id, goal: levelSave.peek().goal, fail: r.fail }); }}><summary>{t('ui.showHint')}</summary><div class="hint-body"><HintFix level={lv.id} fail={r.fail} /><p>{f.hint}</p></div></details>
         <div class="result-actions">
           <button class="btn" onClick={() => runTests()}>{t('ui.watchAgain')}</button>
           <button class="btn primary" ref={primary} onClick={close}>{t('ui.fixLadder')}</button>

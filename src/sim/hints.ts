@@ -1,0 +1,41 @@
+// Each failure's hint as the piece of ladder that fixes it. Only the rungs
+// that matter are listed; "_" stands for whatever the player already has
+// there, and `mark` names the parts to add ("!TOP", "coil:set"). Taken from
+// the reference solutions in sim.test.ts.
+export interface Fix { rungs: string[]; mark: string[] }
+
+export const FIXES: Record<string, Fix> = {
+  'garage:noMove': { rungs: ['UP = BTN'], mark: ['BTN'] },
+  'garage:stalled': { rungs: ['UP = (BTN | UP)'], mark: ['UP'] },
+  'garage:overTop': { rungs: ['UP = _ & !TOP'], mark: ['!TOP'] },
+  'garage:overBottom': { rungs: ['DOWN = _ & !BOT'], mark: ['!BOT'] },
+  'garage:both': { rungs: ['UP = _ & !DOWN', 'DOWN = _ & !UP'], mark: ['!DOWN', '!UP'] },
+  'garage:wrongEnd': { rungs: ['UP = (BTN & BOT | _)', 'DOWN = (BTN & TOP | _)'], mark: ['BOT', 'TOP'] },
+  'garage:carHit': { rungs: ['DOWN = _ & !CAR'], mark: ['!CAR'] },
+
+  'tank:dry': { rungs: ['S PUMP = LO'], mark: ['LO'] },
+  'tank:chatter': { rungs: ['S PUMP = LO', 'R PUMP = HI'], mark: ['coil:set', 'coil:reset'] },
+  'tank:overflow': { rungs: ['R PUMP = HI'], mark: ['HI'] },
+  'tank:maintRun': { rungs: ['S PUMP = _ & !MAINT', 'R PUMP = (_ | MAINT)'], mark: ['!MAINT', 'MAINT'] },
+  'tank:noAlarm': { rungs: ['ALARM = LO & MAINT'], mark: ['LO', 'MAINT'] },
+  'tank:falseAlarm': { rungs: ['ALARM = LO & MAINT'], mark: ['LO', 'MAINT'] },
+
+  'crossing:dark': { rungs: ['GREEN = !M1'], mark: ['!M1'] },
+  'crossing:twoLights': { rungs: ['GREEN = !M1', 'YELLOW = M1 & !T1', 'RED = T1'], mark: ['!M1', '!T1', 'T1'] },
+  'crossing:noYellow': { rungs: ['S M1 = BTN', 'TON T1 2 = M1', 'YELLOW = M1 & !T1'], mark: ['coil:set', 'coil:ton', '!T1'] },
+  'crossing:notRed': { rungs: ['RED = T1'], mark: ['T1'] },
+  'crossing:walkOnGreen': { rungs: ['WALK = RED'], mark: ['RED'] },
+  'crossing:pedHit': { rungs: ['TON T2 5 = T1'], mark: ['coil:ton'] },
+  'crossing:gaveUp': { rungs: ['WALK = T1', 'TON T2 5 = T1'], mark: ['coil:out', 'coil:ton'] },
+  'crossing:jam': { rungs: ['R M1 = T2'], mark: ['coil:reset'] },
+  'crossing:nightWrong': { rungs: ['GREEN = _ & !NIGHT'], mark: ['!NIGHT'] },
+  'crossing:noBlink': { rungs: ['TON T3 0.5 = NIGHT & !T4', 'TON T4 0.5 = T3', 'YELLOW = (_ | NIGHT & T3)'], mark: ['!T4', 'T3'] },
+
+  'packer:beltIdle': { rungs: ['BELT = (START | BELT)'], mark: ['BELT'] },
+  'packer:stopIgnored': { rungs: ['BELT = _ & !STOP'], mark: ['!STOP'] },
+  'packer:overflow': { rungs: ['CTU C1 3 = EYE', 'BELT = _ & !C1'], mark: ['coil:ctu', '!C1'] },
+  'packer:halfEmpty': { rungs: ['BELT = _ & !C1'], mark: ['!C1'] },
+  'packer:noFull': { rungs: ['FULL = C1'], mark: ['C1'] },
+  'packer:falseFull': { rungs: ['FULL = C1'], mark: ['C1'] },
+};
+

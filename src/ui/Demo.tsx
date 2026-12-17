@@ -28,7 +28,7 @@ const FLASH_MS = 350;
 const ZOOM = 1.3; // a touch larger than the board, so labels read well on a phone
 
 // same grid as the board, without the empty "+" cells an editor needs
-function demoLayout(r: RungT): Layout {
+export function demoLayout(r: RungT): Layout {
   const cols = Math.max(...r.rows.map((row) => row.length));
   const joinX = RAIL_L + 10 + 56 * cols + (r.rows.length > 1 ? 10 : 0);
   return { rows: r.rows.length, joinX, showSeriesAdd: false, needed: joinX + 56 * r.series.length + 92, height: RH * r.rows.length };

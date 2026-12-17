@@ -193,9 +193,14 @@ export function Ladder() {
 interface RungProps {
   rung: RungT; ri: number; top: number; l: Layout; coilX: number; railR: number;
   live: Live | null; locked: boolean; name: (id: string) => { name: string; short: string }; canRemove: boolean;
+  /** parts to point out, for hint diagrams: "!TOP", "^NEXT", "coil:set" */
+  fix?: string[];
 }
 
-export function Rung({ rung, ri, top, l, coilX, railR, live: lv, locked, name, canRemove }: RungProps) {
+/** "!TOP" for a normally closed TOP contact, as in parseRung */
+export const contactToken = (c: Contact) => (c.kind === 'nc' ? '!' : c.kind === 'rise' ? '^' : '') + c.sig;
+
+export function Rung({ rung, ri, top, l, coilX, railR, live: lv, locked, name, canRemove, fix }: RungProps) {
   const flow = lv ? rungFlow(rung, lv.sig, lv.prev) : null;
   const run = !!lv;
   const rowY = (i: number) => top + RH * (i + 0.5);
@@ -227,7 +232,7 @@ export function Rung({ rung, ri, top, l, coilX, railR, live: lv, locked, name, c
       out.push(<line key={`j${i}`} class={`wire${flow?.join ? ' live' : ''}`} x1={l.joinX} y1={rowY(i - 1)} x2={l.joinX} y2={y} />);
     }
     row.forEach((c, j) => out.push(
-      <ContactSym key={`r${i}c${j}`} c={c} x={cellX(j)} y={y} live={lv} label={name(c.sig)}
+      <ContactSym key={`r${i}c${j}`} c={c} x={cellX(j)} y={y} live={lv} label={name(c.sig)} fix={!!fix?.includes(contactToken(c))}
         powered={run && (j === 0 || !!rf[j - 1])} passes={!!rf[j]} locked={locked}
         onTap={() => editAt({ rung: ri, kind: 'row', row: i, index: j }, c)} />,
     ));
@@ -249,7 +254,7 @@ export function Rung({ rung, ri, top, l, coilX, railR, live: lv, locked, name, c
   rung.series.forEach((c, k) => {
     wire(x, sx(k) - HALF, y0, on, `s${k}w`);
     out.push(
-      <ContactSym key={`s${k}`} c={c} x={sx(k)} y={y0} live={lv} label={name(c.sig)}
+      <ContactSym key={`s${k}`} c={c} x={sx(k)} y={y0} live={lv} label={name(c.sig)} fix={!!fix?.includes(contactToken(c))}
         powered={on} passes={!!flow?.series[k]} locked={locked}
         onTap={() => editAt({ rung: ri, kind: 'series', index: k }, c)} />,
     );
@@ -269,7 +274,7 @@ export function Rung({ rung, ri, top, l, coilX, railR, live: lv, locked, name, c
   }
   wire(coilRt, railR, y0, !!flow?.coil, 'fromcoil');
   out.push(
-    <CoilSym key="coil" coil={rung.coil} x={coilX} y={y0} on={!!flow?.coil} done={!!lv?.sig[rung.coil.target]}
+    <CoilSym key="coil" coil={rung.coil} x={coilX} y={y0} fix={!!fix?.includes(`coil:${rung.coil.kind}`)} on={!!flow?.coil} done={!!lv?.sig[rung.coil.target]}
       live={lv} label={name(rung.coil.target).short} locked={locked} onTap={() => editCoil(ri, rung.coil, canRemove)} />,
   );
 
@@ -289,18 +294,28 @@ export function Rung({ rung, ri, top, l, coilX, railR, live: lv, locked, name, c
   return <g class="rung" aria-label={`${ri + 1}: ${coilName}`}>{out}</g>;
 }
 
-function ContactSym({ c, x, y, live: lv, label, powered, passes, locked, onTap }: {
+function ContactSym({ c, x, y, live: lv, label, powered, passes, locked, onTap, fix }: {
   c: Contact; x: number; y: number; live: Live | null; label: { name: string; short: string };
-  powered: boolean; passes: boolean; locked: boolean; onTap(): void;
+  powered: boolean; passes: boolean; locked: boolean; onTap(): void; fix?: boolean;
 }) {
+  if (c.sig === '_') {
+    // "whatever you already have here", in hint diagrams
+    return (
+      <g class="contact ghost" aria-hidden="true">
+        <rect class="ghost-chip" x={x - HALF - 2} y={y - 14} width={HALF * 2 + 4} height={28} rx={5} />
+        <text class="ghost-dots" x={x} y={y + 5} text-anchor="middle">…</text>
+      </g>
+    );
+  }
   const v = !!lv?.sig[c.sig];
   const conducting = !!lv && (c.kind === 'nc' ? !v : c.kind === 'rise' ? v && !lv.prev[c.sig] : v);
   const aria = `${t(`contactKinds.${c.kind}`)}: ${label.name}`;
   return (
-    <g class={`contact tap${conducting ? ' conducting' : ''}`} role="button" tabIndex={locked ? -1 : 0} aria-label={aria}
+    <g class={`contact tap${conducting ? ' conducting' : ''}${fix ? ' fix' : ''}`} role="button" tabIndex={locked ? -1 : 0} aria-label={aria}
       aria-disabled={locked} onClick={locked ? undefined : onTap} onKeyDown={locked ? undefined : keyTap(onTap)}>
       <rect class="hit" x={x - CW / 2} y={y - RH / 2} width={CW} height={RH} />
       <rect class="focus-ring" x={x - CW / 2 + 3} y={y - 20} width={CW - 6} height={RH - 8} rx={6} />
+      {fix && <rect class="fix-ring" x={x - CW / 2 + 2} y={y - 22} width={CW - 4} height={RH - 4} rx={8} />}
       <rect class="chip-edge" x={x - HALF} y={y - 13} width={HALF * 2} height={29} rx={5} />
       <rect class="chip-face" x={x - HALF} y={y - 15} width={HALF * 2} height={28} rx={5} />
       <line class={`lead${powered ? ' live' : ''}`} x1={x - HALF + 3} y1={y} x2={x - 6} y2={y} />
@@ -315,8 +330,8 @@ function ContactSym({ c, x, y, live: lv, label, powered, passes, locked, onTap }
 
 const COIL_LETTER: Partial<Record<Coil['kind'], string>> = { set: 'S', reset: 'R' };
 
-function CoilSym({ coil, x, y, on, done, live: lv, label, locked, onTap }: {
-  coil: Coil; x: number; y: number; on: boolean; done: boolean; live: Live | null; label: string; locked: boolean; onTap(): void;
+function CoilSym({ coil, x, y, on, done, live: lv, label, locked, onTap, fix }: {
+  coil: Coil; x: number; y: number; on: boolean; done: boolean; live: Live | null; label: string; locked: boolean; onTap(): void; fix?: boolean;
 }) {
   const box = coil.kind === 'ton' || coil.kind === 'ctu';
   let readout = '';
@@ -329,6 +344,7 @@ function CoilSym({ coil, x, y, on, done, live: lv, label, locked, onTap }: {
       onClick={locked ? undefined : onTap} onKeyDown={locked ? undefined : keyTap(onTap)}>
       <rect class="hit" x={x - 40} y={y - RH / 2} width={80} height={RH} />
       <rect class="focus-ring" x={x - 38} y={y - 26} width={76} height={RH - 4} rx={6} />
+      {fix && <rect class="fix-ring" x={x - 34} y={y - 24} width={68} height={RH + 2} rx={8} />}
       {box ? (
         <>
           <rect class="shape-edge" x={x - BOX_W / 2} y={y - 13} width={BOX_W} height={32} rx={6} />

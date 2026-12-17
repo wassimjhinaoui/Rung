@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { countContacts, evalRung, newPlc, parseRung, scan, type Program } from './ladder';
 import { DT, frameIndex, runScenario } from './machine';
 import { LEVELS, DISASTERS, signalsFor, type LevelId } from './levels';
+import { FIXES } from './hints';
 
 const prog = (...rungs: string[]): Program => rungs.map(parseRung);
 const level = (id: LevelId) => LEVELS.find((l) => l.id === id)!;
@@ -145,4 +146,28 @@ describe('playback', () => {
   it('never picks a frame before the first one', () => expect(frameIndex(-5, 100)).toBe(0));
   it('stops at the last frame', () => expect(frameIndex(60_000, 100)).toBe(99));
   it('advances one frame per tick', () => expect(frameIndex(DT * 1000 * 10.5, 100)).toBe(10));
+});
+
+describe('hint diagrams', () => {
+  it('every failure has one, and it only uses signals the level has', () => {
+    for (const l of LEVELS) {
+      const known = new Set([...signalsFor(l).map((s) => s.id), '_']);
+      for (const code of DISASTERS[l.id]) {
+        const fix = FIXES[`${l.id}:${code}`];
+        expect(fix, `${l.id}:${code}`).toBeTruthy();
+        for (const text of fix.rungs) {
+          const r = parseRung(text);
+          for (const id of [r.coil.target, ...r.rows.flat().map((c) => c.sig), ...r.series.map((c) => c.sig)]) {
+            expect(known.has(id), `${l.id}:${code} uses ${id}`).toBe(true);
+          }
+        }
+        const parts = fix.rungs.map(parseRung).flatMap((r) => [
+          `coil:${r.coil.kind}`,
+          ...[...r.rows.flat(), ...r.series].map((c) => (c.kind === 'nc' ? '!' : c.kind === 'rise' ? '^' : '') + c.sig),
+        ]);
+        expect(fix.mark.length, `${l.id}:${code} marks something`).toBeGreaterThan(0);
+        for (const m of fix.mark) expect(parts, `${l.id}:${code} mark ${m}`).toContain(m);
+      }
+    }
+  });
 });
