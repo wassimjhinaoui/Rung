@@ -5,18 +5,20 @@ import type { SignalId } from './ladder';
 
 export interface SignalInfo {
   name: string;
+  /** fits under a contact symbol on the ladder */
+  short: string;
   /** what the contact means, in plain words */
   on: string;
   off: string;
 }
 
 export const SIGNALS: Record<SignalId, SignalInfo> = {
-  BTN: { name: 'Remote', on: 'the remote button is pressed', off: 'the remote button is not pressed' },
-  TOP: { name: 'Top switch', on: 'the door is fully open', off: 'the door is not fully open' },
-  BOT: { name: 'Bottom switch', on: 'the door is fully closed', off: 'the door is not fully closed' },
-  CAR: { name: 'Car eye', on: 'something is under the door', off: 'nothing is under the door' },
-  UP: { name: 'Motor up', on: 'the motor is lifting', off: 'the motor is not lifting' },
-  DOWN: { name: 'Motor down', on: 'the motor is lowering', off: 'the motor is not lowering' },
+  BTN: { name: 'Remote', short: 'Remote', on: 'the remote button is pressed', off: 'the remote button is not pressed' },
+  TOP: { name: 'Top switch', short: 'Top', on: 'the door is fully open', off: 'the door is not fully open' },
+  BOT: { name: 'Bottom switch', short: 'Bottom', on: 'the door is fully closed', off: 'the door is not fully closed' },
+  CAR: { name: 'Car eye', short: 'Car eye', on: 'something is under the door', off: 'nothing is under the door' },
+  UP: { name: 'Motor up', short: 'Motor ▲', on: 'the motor is lifting', off: 'the motor is not lifting' },
+  DOWN: { name: 'Motor down', short: 'Motor ▼', on: 'the motor is lowering', off: 'the motor is not lowering' },
 };
 
 const S = {

@@ -1,6 +1,5 @@
 import { useSignalEffect } from '@preact/signals';
 import { useEffect, useRef } from 'preact/hooks';
-import { countContacts } from '../sim/ladder';
 import { FAILS, GOALS } from '../sim/levels';
 import { caption, driveInput, failKind, frame, mode, result, save } from '../state';
 import { goToGoal, nextGoal, resetScene, runTests, startDrive, stopDrive, stopRun } from '../runner';
@@ -85,30 +84,29 @@ function DriveControls() {
   return (
     <div class="drive-controls">
       <button
-        class={`hold${inp.held ? ' on' : ''}`}
+        class={`hw hold${inp.held ? ' on' : ''}`}
         onPointerDown={hold(true)} onPointerUp={hold(false)} onPointerLeave={hold(false)} onPointerCancel={hold(false)}
         onKeyDown={key(true)} onKeyUp={key(false)}
         onContextMenu={(e) => e.preventDefault()}
       >
         Hold remote
       </button>
-      <button onClick={() => set({ carIn: !inp.carIn })}>{inp.carIn ? 'Car out' : 'Car in'}</button>
-      <button onClick={() => set({ carIn: false, held: false, resetCount: inp.resetCount + 1 })}>Reset</button>
+      <button class="hw" onClick={() => set({ carIn: !inp.carIn })}>{inp.carIn ? 'Car out' : 'Car in'}</button>
+      <button class="hw" onClick={() => set({ carIn: false, held: false, resetCount: inp.resetCount + 1 })}>Reset</button>
     </div>
   );
 }
 
 function Bar() {
   const m = mode.value;
-  const n = countContacts(save.value.program);
-  const par = GOALS[save.value.goal].par;
   return (
     <footer class="bar">
-      <span class="count">{n} contact{n === 1 ? '' : 's'}, best known {par}</span>
-      <button class="drive" disabled={m === 'run'} onClick={() => { closeSheet(); m === 'drive' ? stopDrive() : startDrive(); }}>
+      <button class="hw drive" disabled={m === 'run'} onClick={() => { closeSheet(); m === 'drive' ? stopDrive() : startDrive(); }}>
+        <span class="hw-led" />
         {m === 'drive' ? 'Back to editing' : 'Test drive'}
       </button>
-      <button class="run primary" onClick={() => { closeSheet(); m === 'run' ? stopRun() : runTests(); }}>
+      <button class={`hw run${m === 'run' ? ' stop' : ''}`} onClick={() => { closeSheet(); m === 'run' ? stopRun() : runTests(); }}>
+        <span class="hw-led" />
         {m === 'run' ? 'Stop' : 'Run tests'}
       </button>
     </footer>
@@ -120,7 +118,7 @@ function ResultPanel() {
   const primary = useRef<HTMLButtonElement>(null);
   useEffect(() => { primary.current?.focus(); }, [r]);
   if (!r) return null;
-  const close = () => { result.value = null; failKind.value = null; };
+  const close = () => { result.value = null; resetScene(); };
 
   if (r.kind === 'fail') {
     const f = FAILS[r.fail];
@@ -130,8 +128,8 @@ function ResultPanel() {
         <h2>{f.headline}</h2>
         <details open={r.hintOpen}><summary>Show a hint</summary><p>{f.hint}</p></details>
         <div class="result-actions">
-          <button onClick={() => runTests()}>Watch again</button>
-          <button class="primary" ref={primary} onClick={close}>Fix the ladder</button>
+          <button class="hw" onClick={() => runTests()}>Watch again</button>
+          <button class="hw run" ref={primary} onClick={close}>Fix the ladder</button>
         </div>
       </div>
     );
@@ -149,8 +147,8 @@ function ResultPanel() {
       <p class="stars" aria-label={`${r.stars} of 3 stars`}>{'★'.repeat(r.stars)}<span>{'★'.repeat(3 - r.stars)}</span></p>
       <p>{tip}</p>
       <div class="result-actions">
-        <button onClick={() => { result.value = null; }}>Keep tuning</button>
-        {!r.last && <button class="primary" ref={primary} onClick={nextGoal}>Next goal</button>}
+        <button class="hw" onClick={() => { result.value = null; }}>Keep tuning</button>
+        {!r.last && <button class="hw run" ref={primary} onClick={nextGoal}>Next goal</button>}
       </div>
     </div>
   );
