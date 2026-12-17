@@ -12,6 +12,7 @@ import { createServer } from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { timingSafeEqual } from 'node:crypto';
+import { dashHtml } from './dash.mjs';
 
 const PORT = Number(process.env.PORT ?? 8080);
 const DATA = process.env.DATA_DIR ?? './data';
@@ -92,44 +93,40 @@ function summary() {
   const one = (sql, ...a) => db.prepare(sql).get(...a);
   const goals = q(`
     WITH runs AS (SELECT anon, json_extract(props,'$.level') lv, json_extract(props,'$.goal') g,
-                         json_extract(props,'$.pass') pass, json_extract(props,'$.tries') tries
+                         json_extract(props,'$.pass') pass, json_extract(props,'$.tries') tries,
+                         json_extract(props,'$.secs') secs
                   FROM events WHERE e = 'run'),
+         firstPass AS (SELECT anon, lv, g, MIN(tries) tries, MIN(secs) secs FROM runs WHERE pass GROUP BY anon, lv, g),
          opened AS (SELECT json_extract(props,'$.level') lv, json_extract(props,'$.goal') g, COUNT(DISTINCT anon) n
-                    FROM events WHERE e = 'goal' GROUP BY 1, 2)
+                    FROM events WHERE e = 'goal' GROUP BY 1, 2),
+         hints AS (SELECT json_extract(props,'$.level') lv, json_extract(props,'$.goal') g, COUNT(DISTINCT anon) n
+                   FROM events WHERE e = 'hint' GROUP BY 1, 2)
     SELECT o.lv level, o.g goal, o.n opened,
            (SELECT COUNT(DISTINCT anon) FROM runs r WHERE r.lv = o.lv AND r.g = o.g) tried,
-           (SELECT COUNT(DISTINCT anon) FROM runs r WHERE r.lv = o.lv AND r.g = o.g AND r.pass) passed,
-           (SELECT ROUND(AVG(m), 1) FROM (SELECT MIN(tries) m FROM runs r WHERE r.lv = o.lv AND r.g = o.g AND r.pass GROUP BY anon)) avgTries
-    FROM opened o ORDER BY CASE o.lv WHEN 'garage' THEN 0 WHEN 'tank' THEN 1 WHEN 'crossing' THEN 2 ELSE 3 END, o.g`);
+           (SELECT COUNT(*) FROM firstPass f WHERE f.lv = o.lv AND f.g = o.g) passed,
+           (SELECT ROUND(AVG(tries), 1) FROM firstPass f WHERE f.lv = o.lv AND f.g = o.g) avgTries,
+           (SELECT ROUND(AVG(secs)) FROM firstPass f WHERE f.lv = o.lv AND f.g = o.g) avgSecs,
+           COALESCE((SELECT n FROM hints h WHERE h.lv = o.lv AND h.g = o.g), 0) hinted
+    FROM opened o ORDER BY CASE o.lv WHEN 'garage' THEN 0 WHEN 'tank' THEN 1 WHEN 'crossing' THEN 2 WHEN 'packer' THEN 3 ELSE 4 END, o.g`);
   const fails = q(`SELECT json_extract(props,'$.level') level, json_extract(props,'$.goal') goal,
-                          json_extract(props,'$.fail') fail, COUNT(*) n
-                   FROM events WHERE e = 'run' AND NOT json_extract(props,'$.pass')
-                   GROUP BY 1, 2, 3 ORDER BY n DESC LIMIT 15`);
+                          json_extract(props,'$.fail') fail, COUNT(*) n, COUNT(DISTINCT anon) players
+                   FROM events WHERE e = 'run' AND NOT json_extract(props,'$.pass') AND json_extract(props,'$.fail') IS NOT NULL
+                   GROUP BY 1, 2, 3 ORDER BY n DESC LIMIT 12`);
   const day = 86_400_000;
+  const since = Date.now() - 30 * day;
+  const daily = q(`SELECT date(received / 1000, 'unixepoch') d, COUNT(DISTINCT anon) n
+                   FROM events WHERE received > ? GROUP BY 1`, since);
   return {
     players: one(`SELECT COUNT(DISTINCT anon) n FROM events`).n,
     playersToday: one(`SELECT COUNT(DISTINCT anon) n FROM events WHERE received > ?`, Date.now() - day).n,
+    playersWeek: one(`SELECT COUNT(DISTINCT anon) n FROM events WHERE received > ?`, Date.now() - 7 * day).n,
     returning: one(`SELECT COUNT(*) n FROM (SELECT anon FROM events WHERE e='session' GROUP BY anon HAVING MAX(json_extract(props,'$.days')) >= 1)`).n,
-    devices: q(`SELECT vw, COUNT(DISTINCT anon) n FROM events GROUP BY vw`),
-    langs: q(`SELECT lang, COUNT(DISTINCT anon) n FROM events GROUP BY lang`),
-    guide: one(`SELECT SUM(json_extract(props,'$.done') = 1) finished, SUM(json_extract(props,'$.skipped') IS NOT NULL) skipped FROM events WHERE e='coach'`),
-    goals, fails,
+    runs: one(`SELECT COUNT(*) n FROM events WHERE e = 'run'`).n,
+    devices: q(`SELECT vw k, COUNT(DISTINCT anon) n FROM events GROUP BY vw ORDER BY n DESC`),
+    langs: q(`SELECT lang k, COUNT(DISTINCT anon) n FROM events GROUP BY lang ORDER BY n DESC`),
+    guide: one(`SELECT COALESCE(SUM(json_extract(props,'$.done') = 1), 0) finished, COALESCE(SUM(json_extract(props,'$.skipped') IS NOT NULL), 0) skipped FROM events WHERE e='coach'`),
+    daily, goals, fails,
   };
-}
-
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-function dashHtml(s) {
-  const rows = s.goals.map((g) => `<tr><td>${esc(g.level)}</td><td>${g.goal + 1}</td><td>${g.opened}</td><td>${g.tried}</td><td>${g.passed}</td>
-    <td>${g.opened ? Math.round((100 * g.passed) / g.opened) + '%' : ''}</td><td>${g.avgTries ?? ''}</td></tr>`).join('');
-  const fails = s.fails.map((f) => `<tr><td>${esc(f.level)}</td><td>${f.goal + 1}</td><td>${esc(f.fail)}</td><td>${f.n}</td></tr>`).join('');
-  const list = (a, k) => a.map((x) => `${esc(x[k] ?? '?')}: ${x.n}`).join(', ');
-  return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rung stats</title>
-<style>body{font:15px/1.45 system-ui,sans-serif;margin:24px;color:#16233a;background:#e6ebef}table{border-collapse:collapse;background:#fff;margin:8px 0 24px}
-td,th{padding:6px 10px;border-bottom:1px solid #c5ced7;text-align:left;font-variant-numeric:tabular-nums}h1{margin:0 0 8px}h2{margin:24px 0 4px;font-size:17px}</style>
-<h1>Rung stats</h1><p>${s.players} players, ${s.playersToday} in the last 24 h, ${s.returning} came back another day.<br>
-Devices: ${list(s.devices, 'vw')}. Languages: ${list(s.langs, 'lang')}. Guide: ${s.guide.finished ?? 0} finished, ${s.guide.skipped ?? 0} skipped.</p>
-<h2>Where players get to</h2><table><tr><th>Level</th><th>Goal</th><th>Opened</th><th>Tried</th><th>Passed</th><th>Pass rate</th><th>Tries to pass</th></tr>${rows}</table>
-<h2>Most common failures</h2><table><tr><th>Level</th><th>Goal</th><th>Failure</th><th>Times</th></tr>${fails}</table>`;
 }
 
 function authorized(req) {

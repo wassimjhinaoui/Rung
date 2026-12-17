@@ -18,8 +18,10 @@ Open `https://rung.167-86-86-226.sslip.io/dash`, user `rung`, password from
 
 ## Update the code
 
+After changing levels or their text, run `node collector/make-labels.mjs` so the dashboard shows the right names.
+
 ```sh
-scp collector/server.mjs wassim-vps:rung-stats/
+scp collector/server.mjs collector/dash.mjs collector/labels.json collector/Dockerfile wassim-vps:rung-stats/
 ssh wassim-vps 'cd ~/rung-stats && sudo docker compose -p rung-stats up -d --build'
 ```
 

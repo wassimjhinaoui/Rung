@@ -1,0 +1,73 @@
+{
+  "garage": {
+    "name": "Garage door",
+    "goals": [
+      "Hold to open",
+      "Open up",
+      "Close it",
+      "Pressed too much",
+      "Mind the car"
+    ],
+    "fails": {
+      "both": "The motor got told to go up and down at once. It is smoking.",
+      "overTop": "The motor kept pulling after the door reached the top. Something snapped.",
+      "overBottom": "The motor kept pushing after the door hit the floor. The panels buckled.",
+      "carHit": "The door came down on the car roof.",
+      "noMove": "The remote was pressed. Nothing moved.",
+      "stalled": "The door stopped part way.",
+      "wrongEnd": "The door ended up at the wrong end."
+    }
+  },
+  "tank": {
+    "name": "Rooftop water tank",
+    "goals": [
+      "Fill and stop",
+      "Plumber at work",
+      "Warn the house"
+    ],
+    "fails": {
+      "dry": "The tank ran dry. Someone is standing in the shower covered in soap.",
+      "chatter": "The pump clattered on and off like a woodpecker.",
+      "overflow": "The tank overflowed. Water is pouring down the stairs.",
+      "maintRun": "The pump started while the plumber had their hands in it.",
+      "noAlarm": "The tank went low during maintenance and nobody was warned.",
+      "falseAlarm": "The alarm went off for no reason. The neighbours are not amused."
+    }
+  },
+  "crossing": {
+    "name": "Pedestrian crossing",
+    "goals": [
+      "Stop the cars",
+      "Let them walk",
+      "Night mode"
+    ],
+    "fails": {
+      "dark": "All the car lights are off. Drivers are confused.",
+      "twoLights": "Two car lights at once. It looks like a disco.",
+      "noYellow": "Green went straight to red. Cars slammed their brakes.",
+      "notRed": "The cars never got a red light.",
+      "walkOnGreen": "Walk sign on while cars have green. Somebody screamed.",
+      "pedHit": "Green came back while someone was still crossing. A car honked, they jumped.",
+      "gaveUp": "The pedestrian waited forever and finally jaywalked.",
+      "jam": "The light never went back to green. The queue reaches the next town.",
+      "nightWrong": "At night, only the yellow light may be on.",
+      "noBlink": "Yellow is not blinking. Night drivers think the light is broken."
+    }
+  },
+  "packer": {
+    "name": "Box packer",
+    "goals": [
+      "Start and stop",
+      "Three per crate",
+      "Next crate"
+    ],
+    "fails": {
+      "beltIdle": "The belt never moved. The boxes are getting dusty.",
+      "stopIgnored": "Stop was pressed and the belt kept going. Someone's sleeve got caught.",
+      "overflow": "A fourth box landed in a full crate. Crunch.",
+      "halfEmpty": "The crate shipped half empty.",
+      "noFull": "The crate is full but the Full lamp is dark.",
+      "falseFull": "The Full lamp is lit, but the crate is not full."
+    }
+  }
+}
