@@ -261,7 +261,7 @@ export function Rung({ rung, ri, top, l, coilX, railR, live: lv, locked, name, c
     x = sx(k) + HALF;
     on = !!flow?.series[k];
   });
-  const box = rung.coil.kind === 'ton' || rung.coil.kind === 'ctu';
+  const box = rung.coil.kind === 'ton' || rung.coil.kind === 'tof' || rung.coil.kind === 'ctu';
   const coilL = box ? coilX - BOX_W / 2 : coilX - COIL_R;
   const coilRt = box ? coilX + BOX_W / 2 : coilX + COIL_R;
   wire(x, coilL, y0, !!flow?.coil, 'tocoil');
@@ -333,13 +333,14 @@ const COIL_LETTER: Partial<Record<Coil['kind'], string>> = { set: 'S', reset: 'R
 function CoilSym({ coil, x, y, on, done, live: lv, label, locked, onTap, fix }: {
   coil: Coil; x: number; y: number; on: boolean; done: boolean; live: Live | null; label: string; locked: boolean; onTap(): void; fix?: boolean;
 }) {
-  const box = coil.kind === 'ton' || coil.kind === 'ctu';
+  const box = coil.kind === 'ton' || coil.kind === 'tof' || coil.kind === 'ctu';
   let readout = '';
+  if (coil.kind === 'tof') readout = lv && done && !on ? `${(lv.acc[coil.target] ?? 0).toFixed(1)}/${coil.preset}s` : `${coil.preset}s`;
   if (coil.kind === 'ton') readout = lv ? `${(lv.acc[coil.target] ?? 0).toFixed(1)}/${coil.preset}s` : `${coil.preset}s`;
   if (coil.kind === 'ctu') readout = lv ? `${lv.count[coil.target] ?? 0}/${coil.preset}` : `= ${coil.preset}`;
   const lit = box ? done : coil.kind === 'out' ? on : on;
   return (
-    <g class={`coil tap ${coil.kind}${lit ? ' on' : ''}${box && on ? ' timing' : ''}`} role="button" tabIndex={locked ? -1 : 0}
+    <g class={`coil tap ${coil.kind}${lit ? ' on' : ''}${(coil.kind === 'tof' ? done && !on : box && on) ? ' timing' : ''}`} role="button" tabIndex={locked ? -1 : 0}
       aria-label={`${t(`coils.${coil.kind}`)}: ${label}`} aria-disabled={locked}
       onClick={locked ? undefined : onTap} onKeyDown={locked ? undefined : keyTap(onTap)}>
       <rect class="hit" x={x - 40} y={y - RH / 2} width={80} height={RH} />

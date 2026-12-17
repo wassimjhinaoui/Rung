@@ -16,7 +16,7 @@ import { newPlc } from '../sim/ladder';
 
 /** colour family of a block, matching how it is drawn on the ladder */
 export const blockKind = (b: BlockId) =>
-  b === 'timer' ? 'timer' : b === 'counter' ? 'counter' : b === 'coil' || b === 'latch' || b === 'relay' ? 'coil' : 'contact';
+  b === 'timer' || b === 'offdelay' ? 'timer' : b === 'counter' ? 'counter' : b === 'coil' || b === 'latch' || b === 'relay' ? 'coil' : 'contact';
 const done = (id: LevelId) => save.value.levels[id].stars.filter(Boolean).length;
 const unlocked = (id: LevelId) => levelIndex(id) <= save.value.unlockedLevel;
 
@@ -174,6 +174,7 @@ function BlockIcon({ b }: { b: BlockId }) {
     relay: <><path d="M0 20H12M36 20H48" /><circle cx="24" cy="20" r="12" /><text x="24" y="24" text-anchor="middle" class="sm">M1</text></>,
     timer: <><path d="M0 20H8M40 20H48" /><rect x="8" y="8" width="32" height="24" rx="3" /><text x="24" y="24" text-anchor="middle" class="sm">TON</text></>,
     counter: <><path d="M0 20H8M40 20H48" /><rect x="8" y="8" width="32" height="24" rx="3" /><text x="24" y="24" text-anchor="middle" class="sm">CTU</text></>,
+    offdelay: <><path d="M0 20H8M40 20H48" /><rect x="8" y="8" width="32" height="24" rx="3" /><text x="24" y="24" text-anchor="middle" class="sm">TOF</text></>,
   };
   return <svg class={`block-icon k-${blockKind(b)}`} viewBox="0 0 48 40" aria-hidden="true">{paths[b]}</svg>;
 }

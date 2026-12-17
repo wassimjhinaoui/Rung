@@ -39,6 +39,15 @@ const REF: Record<LevelId, Program[]> = {
     prog('CTU C1 3 = EYE', 'BELT = (START | BELT) & !STOP & !C1', 'FULL = C1'),
     prog('CTU C1 3 = EYE', 'R C1 = ^NEXT', 'BELT = (START | ^NEXT | BELT) & !STOP & !C1', 'FULL = C1'),
   ],
+  carwash: [
+    prog('S M1 = BTN', 'TON T1 3 = M1', 'SOAP = M1 & !T1', 'TON T2 3 = T1', 'RINSE = T1 & !T2', 'R M1 = T2'),
+    prog('S M1 = BTN', 'TON T1 3 = M1', 'SOAP = M1 & !T1', 'TON T2 3 = T1', 'RINSE = T1 & !T2',
+      'TON T3 4 = T2', 'DRY = T2 & !T3', 'R M1 = T3'),
+    prog('S M1 = BTN & CAR', 'TON T1 3 = M1', 'SOAP = M1 & !T1', 'TON T2 3 = T1', 'RINSE = T1 & !T2',
+      'TON T3 4 = T2', 'DRY = T2 & !T3', 'R M1 = (T3 | !CAR)'),
+    prog('TOF T4 0.5 = CAR', 'S M1 = BTN & CAR', 'TON T1 3 = M1', 'SOAP = M1 & !T1', 'TON T2 3 = T1', 'RINSE = T1 & !T2',
+      'TON T3 4 = T2', 'DRY = T2 & !T3', 'R M1 = (T3 | !T4)'),
+  ],
 };
 
 describe('ladder', () => {
@@ -84,6 +93,20 @@ describe('ladder', () => {
     expect(s.sig.Q).toBe(true);
     s = scan(p, s, { A: true }, DT);
     expect(s.sig.Q).toBe(false);
+  });
+
+  it('holds an off-delay timer on for the preset after power goes', () => {
+    const p = prog('TOF T1 1 = A');
+    let s = scan(p, newPlc(['A', 'T1']), { A: true }, DT);
+    expect(s.sig.T1).toBe(true);
+    for (let i = 0; i < 59; i++) s = scan(p, s, { A: false }, DT);
+    expect(s.sig.T1).toBe(true);
+    s = scan(p, s, { A: true }, DT);
+    for (let i = 0; i < 59; i++) s = scan(p, s, { A: false }, DT);
+    expect(s.sig.T1).toBe(true);
+    s = scan(p, s, { A: false }, DT);
+    expect(s.sig.T1).toBe(false);
+    expect(parseRung('TOF T2 4 = RINSE').coil).toEqual({ kind: 'tof', target: 'T2', preset: 4 });
   });
 
   it('counts rising edges up to the preset', () => {
@@ -134,6 +157,15 @@ describe('typical mistakes fail visibly', () => {
   it('packer: no counter overflows the crate', () => has('packer', 1, REF.packer[0], 'overflow'));
   it('packer: held Next keeps resetting the count', () =>
     has('packer', 2, prog('CTU C1 3 = EYE', 'R C1 = NEXT', 'BELT = (START | ^NEXT | BELT) & !STOP & !C1', 'FULL = C1'), 'overflow'));
+
+  it('carwash: empty program never soaps', () => has('carwash', 0, prog('SOAP = '), 'noSoap'));
+  it('carwash: soap that never stops', () => has('carwash', 0, prog('S SOAP = BTN'), 'soapLong'));
+  it('carwash: no blower leaves it wet', () => has('carwash', 1, REF.carwash[0], 'wet'));
+  it('carwash: no car check sprays an empty bay', () => has('carwash', 2, REF.carwash[1], 'emptyBay'));
+  it('carwash: raw eye aborts the wash on a splash', () => has('carwash', 3, REF.carwash[2], 'flicker'));
+  it('carwash: an off-delay can also run the blower', () => expect(fails('carwash', 1, prog(
+    'S M1 = BTN', 'TON T1 3 = M1', 'SOAP = M1 & !T1', 'TON T2 3 = T1', 'RINSE = T1 & !T2', 'R M1 = T2',
+    'TOF T3 4 = RINSE', 'DRY = T3 & !RINSE'))).toEqual([null]));
 });
 
 describe('disaster list matches what machines can report', () => {

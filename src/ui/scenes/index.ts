@@ -4,6 +4,7 @@ import { garageScene } from './garage';
 import { tankScene } from './tank';
 import { crossingScene } from './crossing';
 import { packerScene } from './packer';
+import { carwashScene } from './carwash';
 
 export type { Scene } from './svg';
 
@@ -12,4 +13,5 @@ export const SCENES: Record<LevelId, (host: HTMLElement, label: Label, aria: str
   tank: tankScene,
   crossing: crossingScene,
   packer: packerScene,
+  carwash: carwashScene,
 };

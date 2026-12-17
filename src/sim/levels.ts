@@ -5,9 +5,10 @@ import { garage, GARAGE_SCENARIOS as G } from './garage';
 import { tank, TANK_SCENARIOS as T } from './tank';
 import { crossing, CROSS_SCENARIOS as C } from './crossing';
 import { packer, PACK_SCENARIOS as P } from './packer';
+import { carwash, WASH_SCENARIOS as W } from './carwash';
 
-export type LevelId = 'garage' | 'tank' | 'crossing' | 'packer';
-export type BlockId = 'contact' | 'nc' | 'coil' | 'branch' | 'latch' | 'relay' | 'timer' | 'rise' | 'counter';
+export type LevelId = 'garage' | 'tank' | 'crossing' | 'packer' | 'carwash';
+export type BlockId = 'contact' | 'nc' | 'coil' | 'branch' | 'latch' | 'relay' | 'timer' | 'rise' | 'counter' | 'offdelay';
 
 export interface Goal {
   id: string;
@@ -81,6 +82,19 @@ export const LEVELS: Level[] = [
       { id: 'next', scenarios: [P.three, P.earlyStop, P.nextCrate], par: 8 },
     ],
   },
+  {
+    id: 'carwash',
+    machine: carwash,
+    teaches: ['offdelay'],
+    relays: ['M1', 'M2'], timers: ['T1', 'T2', 'T3', 'T4'], counters: ['C1'],
+    start: [out('SOAP'), out('RINSE')],
+    goals: [
+      { id: 'sequence', scenarios: [W.wash], par: 8 },
+      { id: 'dry', scenarios: [W.washDry], par: 11 },
+      { id: 'safe', scenarios: [W.washDry, W.noCar, W.driveOff], par: 13 },
+      { id: 'splash', scenarios: [W.noCar, W.driveOff, W.splash], par: 14 },
+    ],
+  },
 ];
 
 export const levelById = (id: LevelId) => LEVELS.find((l) => l.id === id)!;
@@ -110,6 +124,7 @@ export function coilKindsFor(id: LevelId): CoilKind[] {
   const k: CoilKind[] = ['out'];
   if (b.has('latch')) k.push('set', 'reset');
   if (b.has('timer')) k.push('ton');
+  if (b.has('offdelay')) k.push('tof');
   if (b.has('counter')) k.push('ctu');
   return k;
 }
@@ -133,6 +148,7 @@ export const DISASTERS: Record<LevelId, string[]> = {
   tank: ['dry', 'chatter', 'overflow', 'maintRun', 'noAlarm', 'falseAlarm'],
   crossing: ['dark', 'twoLights', 'noYellow', 'notRed', 'walkOnGreen', 'pedHit', 'gaveUp', 'jam', 'nightWrong', 'noBlink'],
   packer: ['beltIdle', 'stopIgnored', 'overflow', 'halfEmpty', 'noFull', 'falseFull'],
+  carwash: ['noSoap', 'soapLong', 'noRinse', 'rinseLong', 'wet', 'dryLong', 'emptyBay', 'flicker'],
 };
 
 export function stars(contacts: number, par: number): 1 | 2 | 3 {

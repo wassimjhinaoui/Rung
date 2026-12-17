@@ -12,8 +12,8 @@ export interface Contact {
   kind: ContactKind;
 }
 
-/** out = plain coil, set/reset = latch, ton = on-delay timer, ctu = up counter */
-export type CoilKind = 'out' | 'set' | 'reset' | 'ton' | 'ctu';
+/** out = plain coil, set/reset = latch, ton = on-delay timer, tof = off-delay timer, ctu = up counter */
+export type CoilKind = 'out' | 'set' | 'reset' | 'ton' | 'tof' | 'ctu';
 export interface Coil {
   kind: CoilKind;
   target: SignalId;
@@ -85,6 +85,14 @@ export function scan(p: Program, plc: Plc, inputs: Signals, dt: number): Plc {
         acc[target] = on ? (acc[target] ?? 0) + dt : 0;
         s[target] = on && acc[target] >= preset - 1e-9;
         break;
+      case 'tof':
+        // on at once with power; after power goes, stays on for the preset
+        if (on) { acc[target] = 0; s[target] = true; }
+        else if (s[target]) {
+          acc[target] = (acc[target] ?? 0) + dt;
+          if (acc[target] >= preset - 1e-9) { s[target] = false; acc[target] = 0; }
+        }
+        break;
       case 'ctu':
         if (on && !lastIn[target]) count[target] = (count[target] ?? 0) + 1;
         lastIn[target] = on;
@@ -146,6 +154,7 @@ export function parseRung(text: string): Rung {
   if (parts[0] === 'S') coil = { kind: 'set', target: parts[1] };
   else if (parts[0] === 'R') coil = { kind: 'reset', target: parts[1] };
   else if (parts[0] === 'TON') coil = { kind: 'ton', target: parts[1], preset: Number(parts[2]) };
+  else if (parts[0] === 'TOF') coil = { kind: 'tof', target: parts[1], preset: Number(parts[2]) };
   else if (parts[0] === 'CTU') coil = { kind: 'ctu', target: parts[1], preset: Number(parts[2]) };
   else coil = { kind: 'out', target: parts[0] };
   return { coil, rows, series };

@@ -5,7 +5,8 @@ import { LEVELS, type LevelId } from './sim/levels';
 // Compact text: rungs split by ";", coil "kind:target:preset", rows by "|", contacts by ",".
 // Contacts are prefixed ! (normally closed) or ^ (rising edge).
 const C_PRE: Record<ContactKind, string> = { no: '', nc: '!', rise: '^' };
-const COILS: CoilKind[] = ['out', 'set', 'reset', 'ton', 'ctu'];
+// append only: links already shared store the index
+const COILS: CoilKind[] = ['out', 'set', 'reset', 'ton', 'ctu', 'tof'];
 const SAFE = /^[A-Z0-9]{1,8}$/;
 
 const enc = (c: Contact) => C_PRE[c.kind] + c.sig;

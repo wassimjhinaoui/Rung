@@ -20,6 +20,7 @@ const SPECS: Record<BlockId, Spec> = {
   relay: { rungs: ['M1 = A', 'LAMP = M1'], inputs: ['A'] },
   timer: { rungs: ['TON T1 2 = A', 'LAMP = T1'], inputs: ['A'] },
   counter: { rungs: ['CTU C1 3 = A', 'LAMP = C1', 'R C1 = B'], inputs: ['A', 'B'] },
+  offdelay: { rungs: ['TOF T1 2 = A', 'LAMP = T1'], inputs: ['A'] },
 };
 
 const DT = 0.05;

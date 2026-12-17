@@ -101,13 +101,14 @@ export const fr: Dict = {
     about: 'Rung est un jeu de réflexion gratuit sur le langage ladder des automates. La progression est enregistrée dans ce navigateur uniquement.',
   },
 
-  coils: { out: 'Bobine', set: 'Mise à 1', reset: 'Mise à 0', ton: 'Tempo', ctu: 'Compteur' },
+  coils: { out: 'Bobine', set: 'Mise à 1', reset: 'Mise à 0', ton: 'Tempo', tof: 'Tempo retombée', ctu: 'Compteur' },
   coilHelp: {
     out: 'Active tant que l\'échelon est alimenté, inactive sinon.',
     set: 'Active la cible et la laisse active, même quand le courant disparaît.',
     reset: 'Désactive la cible et la laisse inactive. Remet aussi tempos et compteurs à zéro.',
     ton: 'Compte le temps tant que l\'échelon est alimenté. Son contact s\'active quand la consigne est atteinte.',
     ctu: 'Ajoute un à chaque fois que l\'échelon s\'alimente. Son contact s\'active à la consigne.',
+    tof: 'Son contact s\'active avec le courant, et reste actif le temps de la consigne après la coupure.',
   },
   contactKinds: { no: 'Contact ouvert', nc: 'Contact fermé', rise: 'Front montant' },
   contactHelp: {
@@ -297,6 +298,48 @@ export const fr: Dict = {
         falseFull: { headline: 'Le voyant Plein est allumé, mais la caisse ne l\'est pas.', hint: 'Seul le compteur allume la lampe.' },
       },
     },
+    carwash: {
+      name: 'Station de lavage',
+      drive: { BTN: 'Payer', CAR: 'Voiture dans la baie' },
+      blurb: 'Savon, rinçage, séchage. Dans cet ordre, et seulement avec une voiture.',
+      signals: {
+        BTN: sig('Bouton Payer', 'Payer', 'le conducteur appuie sur Payer', 'Payer n\'est pas appuyé'),
+        CAR: sig('Cellule voiture', 'Cellule', 'la cellule voit une voiture', 'la cellule ne voit pas de voiture'),
+        SOAP: sig('Jet de savon', 'Savon', 'le savon coule', 'le savon est coupé'),
+        RINSE: sig('Jet de rinçage', 'Rinçage', 'l\'eau coule', 'l\'eau est coupée'),
+        DRY: sig('Soufflerie', 'Séchage', 'la soufflerie tourne', 'la soufflerie est arrêtée'),
+      },
+      goals: {
+        sequence: { title: 'Savon puis rinçage', text: 'Quand le conducteur paie : 3 s de savon, puis 3 s de rinçage, puis tout s\'arrête.' },
+        dry: { title: 'Sécher', text: 'Après le rinçage, la soufflerie tourne 4 s.' },
+        safe: { title: 'Seulement avec une voiture', text: 'Payer sans voiture ne fait rien. Si la voiture part, tout s\'arrête.' },
+        splash: { title: 'Cellule mouillée', text: 'Le jet touche la cellule, qui s\'éteint une fraction de seconde. Le lavage ne doit pas s\'arrêter pour ça. Nouveau : la temporisation à la retombée.' },
+      },
+      tests: {
+        wash: 'Laver une voiture',
+        washDry: 'Laver et sécher',
+        noCar: 'Paie sans voiture',
+        driveOff: 'Part avant la fin',
+        splash: 'Jet sur la cellule',
+      },
+      scenarios: {
+        wash: 'Une voiture entre et le conducteur paie.',
+        washDry: 'Une voiture entre et le conducteur paie.',
+        noCar: 'Quelqu\'un appuie sur Payer avant que la voiture soit entrée.',
+        driveOff: 'Le conducteur abandonne en plein rinçage.',
+        splash: 'Un lavage normal, mais le jet touche la cellule quatre fois.',
+      },
+      fails: {
+        noSoap: { headline: 'Le conducteur a payé. Pas de savon.', hint: 'Payer active un relais ; le savon coule jusqu\'à la fin de la première tempo.' },
+        soapLong: { headline: 'Le savon coule encore. La voiture prend un bain moussant.', hint: 'Le savon s\'arrête à la fin de la première tempo.' },
+        noRinse: { headline: 'Pas de rinçage. La voiture est repartie pleine de savon.', hint: 'Le rinçage va de la première tempo à la deuxième.' },
+        rinseLong: { headline: 'De l\'eau au mauvais moment. Le conducteur est trempé.', hint: 'Rinçage seulement entre la première et la deuxième tempo.' },
+        wet: { headline: 'Pas de soufflerie. La voiture repart en gouttant.', hint: 'Une troisième tempo donne ses 4 s à la soufflerie.' },
+        dryLong: { headline: 'La soufflerie tourne quand il ne faut pas.', hint: 'Soufflerie seulement entre le rinçage et sa propre tempo.' },
+        emptyBay: { headline: 'On arrose une baie vide. Beaucoup d\'eau pour personne.', hint: 'Démarrer seulement avec une voiture, et remettre à zéro quand elle part.' },
+        flicker: { headline: 'La cellule a clignoté sous le jet et le lavage s\'est arrêté. La voiture est toujours là.', hint: 'Une tempo à la retombée garde la cellule active pendant un court clignotement.' },
+      },
+    },
   },
 
   blocks: {
@@ -309,6 +352,7 @@ export const fr: Dict = {
     timer: { name: 'Temporisation au travail', body: 'Gardez le courant 2 s et elle s\'active.' },
     rise: { name: 'Contact front montant', body: 'Un éclair par appui, même en maintenant.' },
     counter: { name: 'Compteur', body: 'Compte les appuis. Actif à 3. Mise à 0 l\'efface.' },
+    offdelay: { name: 'Tempo à la retombée', body: 'Active avec le courant. Reste active 2 s après avoir relâché.' },
   },
   demo: { lamp: 'Lampe' },
 

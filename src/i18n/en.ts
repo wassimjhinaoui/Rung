@@ -99,13 +99,14 @@ export const en = {
     about: 'Rung is a free puzzle game about PLC ladder logic. Progress is saved in this browser only.',
   },
 
-  coils: { out: 'Coil', set: 'Set', reset: 'Reset', ton: 'Timer', ctu: 'Counter' },
+  coils: { out: 'Coil', set: 'Set', reset: 'Reset', ton: 'Timer', tof: 'Off-delay', ctu: 'Counter' },
   coilHelp: {
     out: 'On while the rung has power, off otherwise.',
     set: 'Turns the target on and leaves it on, even after power goes away.',
     reset: 'Turns the target off and leaves it off. Also clears timers and counters.',
     ton: 'Counts time while the rung has power. Its contact turns on when time reaches the preset.',
     ctu: 'Adds one each time the rung gets power. Its contact turns on at the preset.',
+    tof: 'Its contact turns on with power, and stays on for the preset after power goes.',
   },
   contactKinds: { no: 'Normally open', nc: 'Normally closed', rise: 'Rising edge' },
   contactHelp: {
@@ -295,6 +296,48 @@ export const en = {
         falseFull: { headline: 'The Full lamp is lit, but the crate is not full.', hint: 'Only the counter lights the lamp.' },
       },
     },
+    carwash: {
+      name: 'Car wash',
+      drive: { BTN: 'Pay', CAR: 'Car in bay' },
+      blurb: 'Soap, rinse, dry. In that order, and only with a car in the bay.',
+      signals: {
+        BTN: sig('Pay button', 'Pay', 'the driver presses Pay', 'Pay is not pressed'),
+        CAR: sig('Car eye', 'Car eye', 'the eye sees a car in the bay', 'the eye sees no car'),
+        SOAP: sig('Soap spray', 'Soap', 'soap is spraying', 'soap is off'),
+        RINSE: sig('Rinse spray', 'Rinse', 'water is spraying', 'water is off'),
+        DRY: sig('Blower', 'Dry', 'the blower is on', 'the blower is off'),
+      },
+      goals: {
+        sequence: { title: 'Soap, then rinse', text: 'When the driver pays: 3 s of soap, then 3 s of rinse, then everything off.' },
+        dry: { title: 'Blow it dry', text: 'After the rinse, run the blower for 4 s.' },
+        safe: { title: 'Only with a car', text: 'Paying with no car does nothing. If the car drives off, stop everything.' },
+        splash: { title: 'Wet eye', text: 'Spray hits the car eye and it blinks off for a split second. Don\'t stop the wash for that. New: off-delay timer.' },
+      },
+      tests: {
+        wash: 'Wash a car',
+        washDry: 'Wash and dry',
+        noCar: 'Pays, no car',
+        driveOff: 'Drives off early',
+        splash: 'Spray on the eye',
+      },
+      scenarios: {
+        wash: 'A car drives in and the driver pays.',
+        washDry: 'A car drives in and the driver pays.',
+        noCar: 'Someone presses Pay before the car is in.',
+        driveOff: 'The driver gives up halfway through the rinse.',
+        splash: 'A normal wash, but the spray hits the eye four times.',
+      },
+      fails: {
+        noSoap: { headline: 'The driver paid. No soap.', hint: 'Pay sets a relay; soap runs until the first timer is done.' },
+        soapLong: { headline: 'Soap is still pouring. The car is a bubble bath.', hint: 'Soap stops when the first timer is done.' },
+        noRinse: { headline: 'No rinse. The car drove off covered in soap.', hint: 'Rinse runs from the first timer to the second.' },
+        rinseLong: { headline: 'Water at the wrong time. The driver got soaked.', hint: 'Rinse only between the first and second timers.' },
+        wet: { headline: 'No blower. The car left dripping.', hint: 'A third timer gives the blower its 4 s.' },
+        dryLong: { headline: 'The blower is on when it should not be.', hint: 'Blower only between the rinse and its own timer.' },
+        emptyBay: { headline: 'Spraying an empty bay. That is a lot of water for nobody.', hint: 'Start only with a car, and reset when it leaves.' },
+        flicker: { headline: 'The eye blinked under the spray and the wash stopped. The car is still there.', hint: 'An off-delay timer keeps the eye on through a short blink.' },
+      },
+    },
   },
 
   blocks: {
@@ -307,6 +350,7 @@ export const en = {
     timer: { name: 'On-delay timer', body: 'Keep power on for 2 s and it switches on.' },
     rise: { name: 'Rising-edge contact', body: 'One flash per press, however long you hold.' },
     counter: { name: 'Up counter', body: 'Counts presses. On at 3. Reset clears it.' },
+    offdelay: { name: 'Off-delay timer', body: 'On with power. Stays on 2 s after you let go.' },
   },
   demo: { lamp: 'Lamp' },
 

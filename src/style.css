@@ -228,7 +228,7 @@ kbd {
 
 /* coil chips by kind */
 .ladder .coil { --c: var(--coil); --cd: var(--coil-deep); --ct: var(--coil-tint); }
-.ladder .coil.ton { --c: var(--timer); --cd: var(--timer-deep); --ct: var(--timer-tint); }
+.ladder .coil.ton, .ladder .coil.tof { --c: var(--timer); --cd: var(--timer-deep); --ct: var(--timer-tint); }
 .ladder .coil.ctu { --c: var(--counter); --cd: var(--counter-deep); --ct: var(--counter-tint); }
 .ladder .coil .shape-edge { fill: var(--cd); }
 .ladder .coil .shape { fill: var(--ct); stroke: var(--c); stroke-width: 2; }
@@ -236,7 +236,7 @@ kbd {
 .ladder .coil.timing:not(.on) .shape { stroke: var(--current); stroke-dasharray: 4 3; }
 .ladder .coil .kind { font: 800 13px var(--font-display); fill: var(--cd); }
 .ladder .coil.on .kind { fill: #fff; }
-.ladder .coil.ton .kind, .ladder .coil.ctu .kind { font-size: 10px; }
+.ladder .coil.ton .kind, .ladder .coil.tof .kind, .ladder .coil.ctu .kind { font-size: 10px; }
 .ladder .coil .val { font-size: 10px; font-weight: 700; fill: var(--cd); font-variant-numeric: tabular-nums; }
 .ladder .coil.on .val { fill: #fff; }
 .ladder .coil.ctu.on .kind, .ladder .coil.ctu.on .val { fill: var(--ink); }
@@ -749,3 +749,19 @@ kbd {
 .tests-note svg { flex: none; }
 @keyframes test-pulse { 50% { transform: scale(1.15); } }
 @media (prefers-reduced-motion: reduce) { .test.running .test-mark { animation: none; } }
+
+/* car wash */
+.stage-carwash { background: #d9ecf2; }
+.scene .spray path { fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 3 6; opacity: 0; }
+.scene .spray.soap path { stroke: #f27ab4; stroke-width: 3; }
+.scene .spray.rinse path { stroke: #2f8fd6; }
+.scene .spray.on path { opacity: .9; animation: flow .35s linear infinite; }
+.scene .air path { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 8 10; opacity: 0; }
+.scene .air.on path { opacity: .95; animation: flow .25s linear infinite; animation-delay: calc(var(--i) * -.06s); filter: drop-shadow(0 0 1px #7d8893); }
+.scene .lamp.pink.on { fill: #f27ab4; filter: drop-shadow(0 0 3px #f27ab4); }
+.scene .lamp.blue.on { fill: #2f8fd6; filter: drop-shadow(0 0 3px #2f8fd6); }
+.scene .splash circle { fill: #2f8fd6; opacity: 0; }
+.scene .splash.on circle { opacity: .9; }
+.scene.failing[data-fail='flicker'] .eye { animation: blinkled .15s steps(1) 6; }
+.scene.failing[data-fail='emptyBay'] .spray path, .scene.failing[data-fail='dryLong'] .air path { animation-duration: .15s; }
+.scene.failing[data-fail='noRinse'] .foam, .scene.failing[data-fail='soapLong'] .foam { animation: shake .09s linear 8; }

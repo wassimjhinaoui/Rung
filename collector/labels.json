@@ -69,5 +69,24 @@
       "noFull": "The crate is full but the Full lamp is dark.",
       "falseFull": "The Full lamp is lit, but the crate is not full."
     }
+  },
+  "carwash": {
+    "name": "Car wash",
+    "goals": [
+      "Soap, then rinse",
+      "Blow it dry",
+      "Only with a car",
+      "Wet eye"
+    ],
+    "fails": {
+      "noSoap": "The driver paid. No soap.",
+      "soapLong": "Soap is still pouring. The car is a bubble bath.",
+      "noRinse": "No rinse. The car drove off covered in soap.",
+      "rinseLong": "Water at the wrong time. The driver got soaked.",
+      "wet": "No blower. The car left dripping.",
+      "dryLong": "The blower is on when it should not be.",
+      "emptyBay": "Spraying an empty bay. That is a lot of water for nobody.",
+      "flicker": "The eye blinked under the spray and the wash stopped. The car is still there."
+    }
   }
 }

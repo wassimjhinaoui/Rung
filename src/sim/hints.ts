@@ -37,5 +37,14 @@ export const FIXES: Record<string, Fix> = {
   'packer:halfEmpty': { rungs: ['BELT = _ & !C1'], mark: ['!C1'] },
   'packer:noFull': { rungs: ['FULL = C1'], mark: ['C1'] },
   'packer:falseFull': { rungs: ['FULL = C1'], mark: ['C1'] },
+
+  'carwash:noSoap': { rungs: ['S M1 = BTN', 'TON T1 3 = M1', 'SOAP = M1 & !T1'], mark: ['coil:set', 'coil:ton', '!T1'] },
+  'carwash:soapLong': { rungs: ['SOAP = M1 & !T1'], mark: ['!T1'] },
+  'carwash:noRinse': { rungs: ['TON T2 3 = T1', 'RINSE = T1 & !T2'], mark: ['coil:ton', 'T1', '!T2'] },
+  'carwash:rinseLong': { rungs: ['RINSE = T1 & !T2'], mark: ['T1', '!T2'] },
+  'carwash:wet': { rungs: ['TON T3 4 = T2', 'DRY = T2 & !T3', 'R M1 = T3'], mark: ['coil:ton', '!T3', 'T3'] },
+  'carwash:dryLong': { rungs: ['DRY = T2 & !T3'], mark: ['T2', '!T3'] },
+  'carwash:emptyBay': { rungs: ['S M1 = BTN & CAR', 'R M1 = (_ | !CAR)'], mark: ['CAR', '!CAR'] },
+  'carwash:flicker': { rungs: ['TOF T4 0.5 = CAR', 'R M1 = (_ | !T4)'], mark: ['coil:tof', '!T4'] },
 };
 

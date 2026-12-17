@@ -61,8 +61,8 @@ function KindIcon({ kind }: { kind: ContactKind | CoilKind }) {
     rise: 'M0 14H14M26 14H40M14 4V24M26 4V24M20 20V8M17 11L20 8L23 11',
   };
   if (d[kind]) return <svg viewBox="0 0 40 28" aria-hidden="true"><path d={d[kind]} /></svg>;
-  const letter = ({ out: '', set: 'S', reset: 'R', ton: 'T', ctu: 'C' } as Record<string, string>)[kind];
-  const box = kind === 'ton' || kind === 'ctu';
+  const letter = ({ out: '', set: 'S', reset: 'R', ton: 'T', tof: 'F', ctu: 'C' } as Record<string, string>)[kind];
+  const box = kind === 'ton' || kind === 'tof' || kind === 'ctu';
   return (
     <svg viewBox="0 0 40 28" aria-hidden="true">
       <path d="M0 14H8M32 14H40" />
@@ -132,21 +132,23 @@ function ContactSheet({ req }: { req: Req<Contact> }) {
 }
 
 const TARGETS: Record<CoilKind, SignalGroup[]> = {
-  out: ['output', 'relay'], set: ['output', 'relay'], reset: ['output', 'relay', 'counter'], ton: ['timer'], ctu: ['counter'],
+  out: ['output', 'relay'], set: ['output', 'relay'], reset: ['output', 'relay', 'counter'], ton: ['timer'], tof: ['timer'], ctu: ['counter'],
 };
 
 function CoilSheet({ req }: { req: Req<Coil> }) {
   const lv = level.peek();
   const kinds = coilKindsFor(lv.id);
   const [kind, setKind] = useState<CoilKind>(req.current?.kind ?? 'out');
-  const timed = kind === 'ton' || kind === 'ctu';
+  const secs = kind === 'ton' || kind === 'tof';
+  const timed = secs || kind === 'ctu';
   const [preset, setPreset] = useState<Record<string, number>>({
     ton: req.current?.kind === 'ton' ? req.current.preset ?? 2 : 2,
+    tof: req.current?.kind === 'tof' ? req.current.preset ?? 2 : 2,
     ctu: req.current?.kind === 'ctu' ? req.current.preset ?? 3 : 3,
   });
-  const step = kind === 'ton' ? 0.5 : 1;
+  const step = secs ? 0.5 : 1;
   const p = preset[kind] ?? 0;
-  const bump = (d: number) => setPreset({ ...preset, [kind]: Math.max(step, Math.min(kind === 'ton' ? 30 : 20, p + d * step)) });
+  const bump = (d: number) => setPreset({ ...preset, [kind]: Math.max(step, Math.min(secs ? 30 : 20, p + d * step)) });
   const sigs = signalsFor(lv).filter((s) => TARGETS[kind].includes(s.group));
   const pick = (target: SignalId) => {
     closeSheet();
@@ -170,7 +172,7 @@ function CoilSheet({ req }: { req: Req<Coil> }) {
         <div class="stepper">
           <span>{t('ui.preset')}</span>
           <button class="icon-btn" aria-label="−" onClick={() => bump(-1)}><Minus size={18} /></button>
-          <output>{kind === 'ton' ? t('ui.seconds', { n: p }) : p}</output>
+          <output>{secs ? t('ui.seconds', { n: p }) : p}</output>
           <button class="icon-btn" aria-label="+" onClick={() => bump(1)}><Plus size={18} /></button>
         </div>
       )}
