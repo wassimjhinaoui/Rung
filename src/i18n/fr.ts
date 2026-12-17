@@ -5,6 +5,7 @@ const sig = (name: string, short: string, on: string, off: string) => ({ name, s
 
 export const fr: Dict = {
   ui: {
+    pressMe: 'Maintenez l’interrupteur',
     tagline: 'Câblez de petites machines en langage ladder. Lancez. Regardez-les marcher, ou casser.',
     continue: 'Continuer',
     start: 'Commencer',

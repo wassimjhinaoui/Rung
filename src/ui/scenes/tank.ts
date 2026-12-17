@@ -1,7 +1,7 @@
-// Rooftop water tank at night: pump on the roof, tank on stilts, house below.
+// Rooftop water tank in the daytime: pump on the roof, tank on stilts, house below.
 import { HIGH_MARK, LOW_MARK } from '../../sim/tank';
 import type { Signals } from '../../sim/ladder';
-import { el, makeFail, makeRoot, starsSvg, type Label, type Scene } from './svg';
+import { el, makeFail, makeRoot, type Label, type Scene } from './svg';
 
 const TX = 150, TW = 86, TTOP = 34, TH = 112; // tank box
 const TBOT = TTOP + TH;
@@ -11,7 +11,7 @@ const yOf = (lv: number) => TBOT - lv * TH;
 const SVG = `
 <defs>
   <linearGradient id="tk-sky" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#070d1a"/><stop offset="1" stop-color="#1c2a44"/>
+    <stop offset="0" stop-color="#8ccbef"/><stop offset="1" stop-color="#d6eefa"/>
   </linearGradient>
   <linearGradient id="tk-water" x1="0" y1="0" x2="0" y2="1">
     <stop offset="0" stop-color="#4fb3e8"/><stop offset="1" stop-color="#1b5d8c"/>
@@ -22,18 +22,18 @@ const SVG = `
   <clipPath id="tk-clip"><rect x="${TX + 3}" y="${TTOP + 3}" width="${TW - 6}" height="${TH - 6}" rx="4"/></clipPath>
 </defs>
 <rect width="316" height="196" fill="url(#tk-sky)"/>
-${starsSvg()}
-<path d="M0 ${ROOF - 30} h40 v-20 h30 v20 h20 V${ROOF} H0Z M260 ${ROOF - 40} h24 v-14 h32 V${ROOF} H260Z" fill="#101827"/>
-<rect x="12" y="${ROOF - 22}" width="6" height="7" fill="#ffcf7a" opacity=".7"/>
-<rect x="290" y="${ROOF - 40}" width="6" height="7" fill="#ffcf7a" opacity=".5"/>
-<rect x="0" y="${ROOF}" width="316" height="30" fill="#1d232b"/>
-<rect x="0" y="${ROOF}" width="316" height="2" fill="#323a44"/>
-<g fill="#2b333c">
+<circle cx="40" cy="30" r="11" fill="#ffd45c"/>
+<path d="M0 ${ROOF - 30} h40 v-20 h30 v20 h20 V${ROOF} H0Z M260 ${ROOF - 40} h24 v-14 h32 V${ROOF} H260Z" fill="#9fb3c4"/>
+<rect x="12" y="${ROOF - 22}" width="6" height="7" fill="#d6e4ee"/>
+<rect x="290" y="${ROOF - 40}" width="6" height="7" fill="#d6e4ee"/>
+<rect x="0" y="${ROOF}" width="316" height="30" fill="#8b949c"/>
+<rect x="0" y="${ROOF}" width="316" height="3" fill="#a7b0b8"/>
+<g fill="#4c5866">
   <rect x="${TX + 8}" y="${TBOT}" width="5" height="${ROOF - TBOT}"/>
   <rect x="${TX + TW - 13}" y="${TBOT}" width="5" height="${ROOF - TBOT}"/>
-  <path d="M${TX + 10} ${TBOT + 4} L${TX + TW - 10} ${ROOF - 4} M${TX + TW - 10} ${TBOT + 4} L${TX + 10} ${ROOF - 4}" stroke="#2b333c" stroke-width="2"/>
+  <path d="M${TX + 10} ${TBOT + 4} L${TX + TW - 10} ${ROOF - 4} M${TX + TW - 10} ${TBOT + 4} L${TX + 10} ${ROOF - 4}" stroke="#4c5866" stroke-width="2"/>
 </g>
-<rect x="${TX}" y="${TTOP}" width="${TW}" height="${TH}" rx="7" fill="#121a24" stroke="url(#tk-steel)" stroke-width="4"/>
+<rect x="${TX}" y="${TTOP}" width="${TW}" height="${TH}" rx="7" fill="#eef4f8" stroke="url(#tk-steel)" stroke-width="4"/>
 `;
 
 export function tankScene(host: HTMLElement, label: Label, aria: string): Scene {
@@ -46,7 +46,7 @@ export function tankScene(host: HTMLElement, label: Label, aria: string): Scene 
   // level marks and their floats
   const marks = el('g', { class: 'labels' }, root);
   for (const [lv, id] of [[HIGH_MARK, 'HI'], [LOW_MARK, 'LO']] as const) {
-    el('line', { x1: TX + 3, x2: TX + TW - 3, y1: yOf(lv), y2: yOf(lv), stroke: '#c8d3de', 'stroke-dasharray': '3 3', opacity: 0.45 }, marks);
+    el('line', { x1: TX + 3, x2: TX + TW - 3, y1: yOf(lv), y2: yOf(lv), stroke: '#4e5d72', 'stroke-dasharray': '3 3', opacity: 0.6 }, marks);
     el('text', { x: TX + TW + 16, y: yOf(lv) + 3 }, marks).textContent = label(id);
   }
   const hiLamp = el('circle', { cx: TX + TW + 9, cy: yOf(HIGH_MARK), r: 3.5, class: 'lamp' }, root);
@@ -84,7 +84,7 @@ export function tankScene(host: HTMLElement, label: Label, aria: string): Scene 
 
   // alarm beacon on a pole
   const alarm = el('g', { transform: `translate(274 ${ROOF - 70})` }, root);
-  el('rect', { x: -2, y: 8, width: 4, height: 32, fill: '#2b333c' }, alarm);
+  el('rect', { x: -2, y: 8, width: 4, height: 32, fill: '#4c5866' }, alarm);
   const beacon = el('path', { d: 'M-9 8 V-2 a9 9 0 0 1 18 0 V8z', class: 'beacon' }, alarm);
   el('text', { y: -16, 'text-anchor': 'middle', class: 'tag' }, alarm).textContent = label('ALARM');
 

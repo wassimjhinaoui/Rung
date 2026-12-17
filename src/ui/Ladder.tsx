@@ -134,7 +134,9 @@ export function Ladder() {
 
   const count = countContacts(program);
   const layouts = program.map(layout);
-  const width = Math.max(avail, ...layouts.map((l) => l.needed));
+  // bigger screens draw the same grid larger, so blocks stay easy to hit and read
+  const zoom = Math.min(1.4, Math.max(1, avail / 440));
+  const width = Math.max(avail / zoom, ...layouts.map((l) => l.needed));
   const railR = width - 8;
   const coilX = railR - 50;
   let y = 6;
@@ -164,7 +166,7 @@ export function Ladder() {
         )}
       </div>
       <div class="screen" ref={host}>
-        <svg class="ladder" width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
+        <svg class="ladder" width={Math.floor(width * zoom)} height={Math.ceil(height * zoom)} viewBox={`0 0 ${width} ${height}`}>
           <line class={`rail${lv_ ? ' live' : ''}`} x1={RAIL_L} y1={0} x2={RAIL_L} y2={rungsEnd + 6} />
           <line class="rail" x1={railR} y1={0} x2={railR} y2={rungsEnd + 6} />
           {program.map((r, ri) => (
@@ -294,12 +296,14 @@ function ContactSym({ c, x, y, live: lv, label, powered, passes, locked, onTap }
       aria-disabled={locked} onClick={locked ? undefined : onTap} onKeyDown={locked ? undefined : keyTap(onTap)}>
       <rect class="hit" x={x - CW / 2} y={y - RH / 2} width={CW} height={RH} />
       <rect class="focus-ring" x={x - CW / 2 + 3} y={y - 20} width={CW - 6} height={RH - 8} rx={6} />
-      <line class={`wire${powered ? ' live' : ''}`} x1={x - HALF} y1={y} x2={x - 6} y2={y} />
-      <line class={`wire${passes ? ' live' : ''}`} x1={x + 6} y1={y} x2={x + HALF} y2={y} />
-      <path class="plate" d={`M${x - 6} ${y - 11}V${y + 11}M${x + 6} ${y - 11}V${y + 11}`} />
-      {c.kind === 'nc' && <path class="plate" d={`M${x - 10} ${y + 10}L${x + 10} ${y - 10}`} />}
+      <rect class="chip-edge" x={x - HALF} y={y - 13} width={HALF * 2} height={29} rx={5} />
+      <rect class="chip-face" x={x - HALF} y={y - 15} width={HALF * 2} height={28} rx={5} />
+      <line class={`lead${powered ? ' live' : ''}`} x1={x - HALF + 3} y1={y} x2={x - 6} y2={y} />
+      <line class={`lead${passes ? ' live' : ''}`} x1={x + 6} y1={y} x2={x + HALF - 3} y2={y} />
+      <path class="plate" d={`M${x - 6} ${y - 9}V${y + 8}M${x + 6} ${y - 9}V${y + 8}`} />
+      {c.kind === 'nc' && <path class="plate" d={`M${x - 9} ${y + 7}L${x + 9} ${y - 8}`} />}
       {c.kind === 'rise' && <path class="plate thin" d={`M${x} ${y + 7}V${y - 7}M${x - 3.5} ${y - 3}L${x} ${y - 7}L${x + 3.5} ${y - 3}`} />}
-      <text x={x} y={y + 25} text-anchor="middle">{label.short}</text>
+      <text class="label" x={x} y={y + 29} text-anchor="middle">{label.short}</text>
     </g>
   );
 }
@@ -322,17 +326,19 @@ function CoilSym({ coil, x, y, on, done, live: lv, label, locked, onTap }: {
       <rect class="focus-ring" x={x - 38} y={y - 26} width={76} height={RH - 4} rx={6} />
       {box ? (
         <>
-          <rect class="shape" x={x - BOX_W / 2} y={y - 16} width={BOX_W} height={32} rx={4} />
+          <rect class="shape-edge" x={x - BOX_W / 2} y={y - 13} width={BOX_W} height={32} rx={6} />
+          <rect class="shape" x={x - BOX_W / 2} y={y - 16} width={BOX_W} height={32} rx={6} />
           <text class="kind" x={x} y={y - 3} text-anchor="middle">{coil.kind.toUpperCase()}</text>
           <text class="val" x={x} y={y + 10} text-anchor="middle">{readout}</text>
         </>
       ) : (
         <>
+          <circle class="shape-edge" cx={x} cy={y + 3} r={COIL_R} />
           <circle class="shape" cx={x} cy={y} r={COIL_R} />
           {COIL_LETTER[coil.kind] && <text class="kind" x={x} y={y + 4.5} text-anchor="middle">{COIL_LETTER[coil.kind]}</text>}
         </>
       )}
-      <text class="name" x={x} y={y + (box ? 30 : COIL_R + 15)} text-anchor="middle">{label}</text>
+      <text class="name" x={x} y={y + (box ? 33 : COIL_R + 17)} text-anchor="middle">{label}</text>
     </g>
   );
 }

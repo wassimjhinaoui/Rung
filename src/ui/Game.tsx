@@ -101,22 +101,22 @@ function DriveControls() {
       {lv.machine.drive.controls.map((c) => {
         if (c.kind === 'toggle') {
           return (
-            <button key={c.id} class={`hw small toggle${inp[c.id] ? ' on' : ''}`} aria-pressed={!!inp[c.id]} onClick={() => set(c.id, !inp[c.id])}>
-              <span class="hw-led" />{labels[c.id]}
+            <button key={c.id} class={`btn small toggle${inp[c.id] ? ' on' : ''}`} aria-pressed={!!inp[c.id]} onClick={() => set(c.id, !inp[c.id])}>
+              <span class="led" />{labels[c.id]}
             </button>
           );
         }
         const hold = (v: boolean) => (e: Event) => { e.preventDefault(); pressDrive(c.id, v); };
         const key = (v: boolean) => (e: KeyboardEvent) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) hold(v)(e); };
         return (
-          <button key={c.id} class={`hw small hold hold-${c.id.toLowerCase()}${inp[c.id] ? ' on' : ''}`}
+          <button key={c.id} class={`btn small hold hold-${c.id.toLowerCase()}${inp[c.id] ? ' on' : ''}`}
             onPointerDown={hold(true)} onPointerUp={hold(false)} onPointerLeave={hold(false)} onPointerCancel={hold(false)}
             onKeyDown={key(true)} onKeyUp={key(false)} onContextMenu={(e) => e.preventDefault()}>
             {labels[c.id]}
           </button>
         );
       })}
-      <button class="hw small" onClick={() => { driveInput.value = {}; driveResets.value++; }}>
+      <button class="btn small" onClick={() => { driveInput.value = {}; driveResets.value++; }}>
         <RotateCcw size={16} />{t('ui.reset')}
       </button>
     </div>
@@ -128,14 +128,14 @@ function Bar() {
   const sp = save.value.settings.speed;
   return (
     <footer class="bar">
-      <button class="hw speed" aria-label={`${t('ui.speed')} ${sp}×`} title={t('ui.speed')} onClick={cycleSpeed}>
+      <button class="btn speed" aria-label={`${t('ui.speed')} ${sp}×`} title={t('ui.speed')} onClick={cycleSpeed}>
         <Gauge size={18} /><span>{sp}×</span>
       </button>
-      <button class="hw drive" disabled={m === 'run'} onClick={() => { closeSheet(); m === 'drive' ? stopDrive() : startDrive(); }}>
+      <button class="btn drive" disabled={m === 'run'} onClick={() => { closeSheet(); m === 'drive' ? stopDrive() : startDrive(); }}>
         <Wrench size={18} />
         {m === 'drive' ? t('ui.backToEditing') : t('ui.testDrive')}
       </button>
-      <button class={`hw run${m === 'run' ? ' stop' : ''}`} onClick={() => { closeSheet(); m === 'run' ? stopRun() : runTests(); }}>
+      <button class={`btn primary run${m === 'run' ? ' stop' : ''}`} onClick={() => { closeSheet(); m === 'run' ? stopRun() : runTests(); }}>
         {m === 'run' ? <Square size={16} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
         {m === 'run' ? t('ui.stop') : t('ui.runTests')}
       </button>
@@ -156,13 +156,13 @@ function ResultPanel() {
     const f = (d.fails as Record<string, { headline: string; hint: string }>)[r.fail];
     return (
       <div class="result fail" role="dialog" aria-live="assertive">
-        <p class="result-kicker">{t('ui.failedOf', { n: r.test + 1, total: r.of })}</p>
+        <p class="result-meta">{t('ui.failedOf', { n: r.test + 1, total: r.of })}</p>
         <h2>{f.headline}</h2>
         {r.newDisaster && <p class="chip"><Skull size={14} />{t('ui.newDisaster')}</p>}
         <details open={r.hintOpen}><summary>{t('ui.showHint')}</summary><p>{f.hint}</p></details>
         <div class="result-actions">
-          <button class="hw" onClick={() => runTests()}>{t('ui.watchAgain')}</button>
-          <button class="hw run" ref={primary} onClick={close}>{t('ui.fixLadder')}</button>
+          <button class="btn" onClick={() => runTests()}>{t('ui.watchAgain')}</button>
+          <button class="btn primary" ref={primary} onClick={close}>{t('ui.fixLadder')}</button>
         </div>
       </div>
     );
@@ -177,15 +177,15 @@ function ResultPanel() {
   const heading = r.lastGoal ? (r.lastLevel ? t('ui.gameDone') : t('ui.levelDone', { level: d.name })) : t('ui.goalDone', { goal: title });
   return (
     <div class="result pass" role="dialog" aria-live="assertive">
-      <p class="result-kicker">{n === 1 ? t('ui.passedOne') : t('ui.passedAll', { n })} · {r.line}</p>
+      <p class="result-meta">{n === 1 ? t('ui.passedOne') : t('ui.passedAll', { n })}. {r.line}</p>
       <h2>{heading}</h2>
       <StarRow n={r.stars} big />
       <p>{tip}</p>
       <div class="result-actions">
-        <button class="hw" onClick={() => { result.value = null; }}>{t('ui.keepTuning')}</button>
-        {!r.lastGoal && <button class="hw run" ref={primary} onClick={nextGoal}>{t('ui.nextGoal')}</button>}
-        {r.lastGoal && !r.lastLevel && <button class="hw run" ref={primary} onClick={nextLevel}>{t('ui.nextLevel')}</button>}
-        {r.lastGoal && r.lastLevel && <button class="hw run" ref={primary} onClick={() => leaveGame('manual')}>{t('ui.manual')}</button>}
+        <button class="btn" onClick={() => { result.value = null; }}>{t('ui.keepTuning')}</button>
+        {!r.lastGoal && <button class="btn primary" ref={primary} onClick={nextGoal}>{t('ui.nextGoal')}</button>}
+        {r.lastGoal && !r.lastLevel && <button class="btn primary" ref={primary} onClick={nextLevel}>{t('ui.nextLevel')}</button>}
+        {r.lastGoal && r.lastLevel && <button class="btn primary" ref={primary} onClick={() => leaveGame('manual')}>{t('ui.manual')}</button>}
       </div>
     </div>
   );

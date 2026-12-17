@@ -3,6 +3,7 @@ import type { ComponentChildren } from 'preact';
 import {
   BookOpen, Check, ChevronLeft, ChevronRight, Lock, Map as MapIcon, Settings as Cog, Skull, Trophy,
 } from 'lucide-preact';
+import { useState } from 'preact/hooks';
 import { ALL_BLOCKS, DISASTERS, LEVELS, levelIndex, levelTeaching, signalsFor, type BlockId, type LevelId } from '../sim/levels';
 import { confirmAsk, freshSave, manualTab, save, screen, updateSave, type ManualTab, type Speed } from '../state';
 import { dict, lang, setLang, sigText, t, type Lang } from '../i18n';
@@ -10,6 +11,9 @@ import { openLevel } from '../runner';
 import { play } from '../feedback';
 import { Progress, StarRow } from './bits';
 
+/** colour family of a block, matching how it is drawn on the ladder */
+export const blockKind = (b: BlockId) =>
+  b === 'timer' ? 'timer' : b === 'counter' ? 'counter' : b === 'coil' || b === 'latch' || b === 'relay' ? 'coil' : 'contact';
 const done = (id: LevelId) => save.value.levels[id].stars.filter(Boolean).length;
 const unlocked = (id: LevelId) => levelIndex(id) <= save.value.unlockedLevel;
 
@@ -52,41 +56,54 @@ export function Menu() {
       <div class="menu-top">
         <LangSwitch />
       </div>
-      <div class="brand" aria-label="Rung">
-        <svg class="brand-rails" viewBox="0 0 320 120" aria-hidden="true">
-          <path class="rail" d="M8 0V120M312 0V120" />
-          <path class="rung-line live" d="M8 60H120" />
-          <path class="plate live" d="M120 46V74M136 46V74" />
-          <path class="rung-line" d="M136 60H250" />
-          <circle class="coil" cx="268" cy="60" r="16" />
-          <path class="rung-line" d="M284 60H312" />
-        </svg>
-        <h1 class="wordmark">Rung</h1>
-      </div>
+      <BrandRung />
+      <h1 class="wordmark">Rung</h1>
       <p class="tagline">{t('ui.tagline')}</p>
 
       <button class="continue" onClick={go}>
-        <span class="continue-kicker">{fresh ? t('ui.start') : t('ui.continue')} · {t('ui.level', { n: levelIndex(nu.level) + 1 })}</span>
-        <span class="continue-title">{d.name}</span>
-        <span class="continue-goal">{t('ui.goalOf', { n: nu.goal + 1, total: lv.goals.length })}: {goalTitle}</span>
+        <span class="continue-action">{fresh ? t('ui.start') : t('ui.continue')}</span>
+        <span class="continue-where">{t('ui.level', { n: levelIndex(nu.level) + 1 })}, {d.name}. {t('ui.goalOf', { n: nu.goal + 1, total: lv.goals.length })}: {goalTitle}</span>
         <Progress done={done(nu.level)} total={lv.goals.length} />
-        <ChevronRight class="continue-arrow" size={26} />
+        <ChevronRight class="continue-arrow" size={28} />
       </button>
 
       <nav class="menu-nav">
         <MenuLink icon={<MapIcon size={20} />} label={t('ui.levels')} onClick={() => { screen.value = 'levels'; }} />
         <MenuLink icon={<BookOpen size={20} />} label={t('ui.manual')} onClick={() => { screen.value = 'manual'; }}
-          meta={`${save.value.disasters.length} ${t('ui.manualTabs.disasters').toLowerCase()}`} />
+          meta={save.value.disasters.length ? `${t('ui.manualTabs.disasters')}: ${save.value.disasters.length}` : undefined} />
         <MenuLink icon={<Cog size={20} />} label={t('ui.settings')} onClick={() => { screen.value = 'settings'; }} />
       </nav>
     </div>
   );
 }
 
+/** The logo is a working rung: hold the contact and current flows to the coil. */
+function BrandRung() {
+  const [on, setOn] = useState(false);
+  const press = (v: boolean) => { if (v !== on) { setOn(v); if (v) play('tap'); } };
+  return (
+    <svg class={`brand-rung${on ? ' live' : ''}`} viewBox="0 0 360 96" role="img" aria-label="Rung">
+      <path class="rail" d="M8 6V90M352 6V90" />
+      <path class="wire" d="M8 48H134M186 48H262M318 48H352" />
+      <g class="press" tabIndex={0} role="button" aria-pressed={on} aria-label={t('ui.pressMe')}
+        onPointerDown={() => press(true)} onPointerUp={() => press(false)} onPointerLeave={() => press(false)}
+        onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); press(true); } }}
+        onKeyUp={() => press(false)}>
+        <rect class="chip-edge" x="134" y="26" width="52" height="50" rx="9" />
+        <rect class="chip-face" x="134" y="21" width="52" height="50" rx="9" />
+        <path class="plate" d="M150 32V60M170 32V60" />
+      </g>
+      <circle class="coil-edge" cx="290" cy="53" r="26" />
+      <circle class="coil-shape" cx="290" cy="48" r="26" />
+      <text class="press-hint" x="160" y="94" text-anchor="middle">{t('ui.pressMe')}</text>
+    </svg>
+  );
+}
+
 function MenuLink({ icon, label, meta, onClick }: { icon: ComponentChildren; label: string; meta?: string; onClick(): void }) {
   return (
     <button class="menu-link" onClick={() => { play('tap'); onClick(); }}>
-      {icon}<span>{label}</span>{meta && <small>{meta}</small>}<ChevronRight size={18} class="chev" />
+      {icon}<span>{label}{meta && <small>{meta}</small>}</span>
     </button>
   );
 }
@@ -106,14 +123,14 @@ function LangSwitch() {
 export function Levels() {
   return (
     <Page title={t('ui.levels')}>
-      <ol class="level-list">
+      <ol class="level-ladder">
         {LEVELS.map((l, i) => {
           const d = dict.value.levels[l.id];
           const open = unlocked(l.id);
           const ls = save.value.levels[l.id];
           const stars = ls.stars.reduce((a, b) => a + (b || 0), 0);
           return (
-            <li key={l.id}>
+            <li key={l.id} class={done(l.id) === l.goals.length ? 'done' : ''}>
               <button class={`level-card${open ? '' : ' locked'}`} disabled={!open} onClick={() => openLevel(l.id)}>
                 <span class="level-num">{open ? i + 1 : <Lock size={18} />}</span>
                 <span class="level-main">
@@ -130,7 +147,7 @@ export function Levels() {
                   )}
                   <span class="chips">
                     <small>{t('ui.newBlocks')}:</small>
-                    {l.teaches.map((b) => <span key={b} class="chip">{open ? dict.value.blocks[b].name : '???'}</span>)}
+                    {l.teaches.map((b) => <span key={b} class={`chip k-${blockKind(b)}`}>{open ? dict.value.blocks[b].name : '???'}</span>)}
                   </span>
                 </span>
               </button>
@@ -155,7 +172,7 @@ function BlockIcon({ b }: { b: BlockId }) {
     timer: <><path d="M0 20H8M40 20H48" /><rect x="8" y="8" width="32" height="24" rx="3" /><text x="24" y="24" text-anchor="middle" class="sm">TON</text></>,
     counter: <><path d="M0 20H8M40 20H48" /><rect x="8" y="8" width="32" height="24" rx="3" /><text x="24" y="24" text-anchor="middle" class="sm">CTU</text></>,
   };
-  return <svg class="block-icon" viewBox="0 0 48 40" aria-hidden="true">{paths[b]}</svg>;
+  return <svg class={`block-icon k-${blockKind(b)}`} viewBox="0 0 48 40" aria-hidden="true">{paths[b]}</svg>;
 }
 
 const TABS: ManualTab[] = ['blocks', 'machines', 'disasters', 'achievements'];

@@ -41,9 +41,3 @@ export function makeFail(root: SVGSVGElement, words: Record<string, [string, num
     root.classList.add('failing');
   };
 }
-
-export const STARS = [
-  [16, 14, 0.9], [44, 30, 0.6], [70, 10, 1.1], [96, 36, 0.7], [124, 18, 0.8], [182, 12, 0.6],
-  [220, 26, 1], [258, 10, 0.7], [292, 30, 0.9], [36, 52, 0.5], [144, 46, 0.5], [276, 50, 0.6],
-];
-export const starsSvg = (dy = 0) => STARS.map(([x, y, r]) => `<circle cx="${x}" cy="${y + dy}" r="${r}" fill="#dfe8ff" opacity=".7"/>`).join('');

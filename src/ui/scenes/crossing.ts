@@ -12,20 +12,20 @@ const PED_X = ZEBRA_L + ZEBRA_W / 2;
 const CAR_COLORS = ['#c9453b', '#2f7fc1', '#d9a62e', '#3d9a6a'];
 
 const SVG = `
-<rect width="316" height="196" fill="#1a2027"/>
-<rect x="0" y="${ROAD_T - 22}" width="316" height="22" fill="#2a3038"/>
-<rect x="0" y="${ROAD_B}" width="316" height="22" fill="#2a3038"/>
-<path d="M0 ${ROAD_T - 22} H316 M0 ${ROAD_B + 22} H316" stroke="#38404a" stroke-width="2"/>
-<rect x="0" y="${ROAD_T}" width="316" height="${ROAD_B - ROAD_T}" fill="#14181d"/>
+<rect width="316" height="196" fill="#9fca8a"/>
+<rect x="0" y="${ROAD_T - 22}" width="316" height="22" fill="#cdd3d8"/>
+<rect x="0" y="${ROAD_B}" width="316" height="22" fill="#cdd3d8"/>
+<path d="M0 ${ROAD_T - 22} H316 M0 ${ROAD_B + 22} H316" stroke="#a9b1b9" stroke-width="2"/>
+<rect x="0" y="${ROAD_T}" width="316" height="${ROAD_B - ROAD_T}" fill="#545d66"/>
 <path d="M0 ${ROAD_T + 2} H316 M0 ${ROAD_B - 2} H316" stroke="#d8dee6" stroke-width="1.5" opacity=".5"/>
 ${Array.from({ length: 6 }, (_, i) => `<rect x="${ZEBRA_L}" y="${ROAD_T + 5 + i * 9}" width="${ZEBRA_W}" height="5" fill="#d8dee6" opacity=".85"/>`).join('')}
 <path d="M${xOf(STOP_LINE) - 2} ${ROAD_T + 3} V${ROAD_B - 3}" stroke="#d8dee6" stroke-width="3"/>
-<path d="M14 ${LANE} h18 M60 ${LANE} h18 M220 ${LANE} h18 M266 ${LANE} h18" stroke="#9aa3ad" stroke-width="2" opacity=".35"/>
-<path d="M290 ${LANE} l-10 -6 v12z" fill="#9aa3ad" opacity=".35"/>
-<g fill="#16301f"><circle cx="30" cy="${ROAD_B + 40}" r="14"/><circle cx="58" cy="${ROAD_B + 44}" r="10"/>
+<path d="M14 ${LANE} h18 M60 ${LANE} h18 M220 ${LANE} h18 M266 ${LANE} h18" stroke="#c8ced4" stroke-width="2" opacity=".5"/>
+<path d="M290 ${LANE} l-10 -6 v12z" fill="#c8ced4" opacity=".5"/>
+<g fill="#5e9a52"><circle cx="30" cy="${ROAD_B + 40}" r="14"/><circle cx="58" cy="${ROAD_B + 44}" r="10"/>
 <circle cx="250" cy="${ROAD_T - 44}" r="14"/><circle cx="282" cy="${ROAD_T - 40}" r="11"/></g>
-<rect x="0" y="${ROAD_B + 22}" width="316" height="60" fill="#1d2a22" opacity=".7"/>
-<rect x="0" y="0" width="316" height="${ROAD_T - 22}" fill="#1d2a22" opacity=".7"/>
+<rect x="0" y="${ROAD_B + 22}" width="316" height="60" fill="#9fca8a"/>
+<rect x="0" y="0" width="316" height="${ROAD_T - 22}" fill="#9fca8a"/>
 `;
 
 export function crossingScene(host: HTMLElement, label: Label, aria: string): Scene {

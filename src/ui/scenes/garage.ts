@@ -1,4 +1,4 @@
-// The garage at night, side cut-away, drawn in SVG. It only renders frames;
+// The garage on a bright afternoon, side cut-away, drawn in SVG. It only renders frames;
 // the simulator decides what happens.
 import { CAR_LEN, CAR_ROOF } from '../../sim/garage';
 import type { Signals } from '../../sim/ladder';
@@ -10,18 +10,11 @@ const TOP = FLOOR - H;
 const U = H; // one scene unit = opening height
 const BACK = 400; // back wall of the garage
 
-// fixed "random" stars so every load looks the same
-const STARS = [
-  [96, 44, 0.9], [128, 58, 0.6], [150, 40, 1.1], [176, 66, 0.7], [204, 48, 0.8], [262, 42, 0.6],
-  [300, 54, 1], [338, 40, 0.7], [372, 60, 0.9], [118, 82, 0.5], [224, 74, 0.5], [356, 78, 0.6],
-];
-
 const SVG = `
 <defs>
   <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#070d1a"/>
-    <stop offset=".65" stop-color="#14213a"/>
-    <stop offset="1" stop-color="#263552"/>
+    <stop offset="0" stop-color="#8ccbef"/>
+    <stop offset="1" stop-color="#d6eefa"/>
   </linearGradient>
   <radialGradient id="lampPool" cx=".5" cy=".5" r=".5">
     <stop offset="0" stop-color="#ffcf7a" stop-opacity=".55"/>
@@ -36,8 +29,8 @@ const SVG = `
     <stop offset="1" stop-color="#ffc46b" stop-opacity="0"/>
   </linearGradient>
   <linearGradient id="inside" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#5a4430"/>
-    <stop offset="1" stop-color="#2e241c"/>
+    <stop offset="0" stop-color="#6e5b49"/>
+    <stop offset="1" stop-color="#4a3c30"/>
   </linearGradient>
   <linearGradient id="roller" x1="0" y1="0" x2="1" y2="0">
     <stop offset="0" stop-color="#9aa6b2"/>
@@ -53,25 +46,22 @@ const SVG = `
     <rect y="5.5" width="12" height="1.5" fill="#5d6874"/>
   </pattern>
   <pattern id="siding" width="20" height="8" patternUnits="userSpaceOnUse">
-    <rect width="20" height="8" fill="#2a3340"/>
-    <rect y="7" width="20" height="1" fill="#1f2731"/>
+    <rect width="20" height="8" fill="#a9cfc6"/>
+    <rect y="7" width="20" height="1" fill="#88b2a8"/>
   </pattern>
 </defs>
 <rect x="0" y="0" width="420" height="240" fill="url(#sky)"/>
-${STARS.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#dfe8ff" opacity=".8"/>`).join('')}
-<path d="M318 52 a12 12 0 1 0 10 18 a10 10 0 1 1 -10 -18z" fill="#f3e9c6"/>
-<path d="M80 206 V164 h22 v-12 h26 v12 h16 V206Z M150 206 V172 h30 v-8 h24 v42Z" fill="#101827"/>
-<rect x="90" y="172" width="6" height="7" fill="#ffcf7a" opacity=".8"/>
-<rect x="160" y="180" width="6" height="7" fill="#ffcf7a" opacity=".6"/>
-<rect x="0" y="${FLOOR}" width="420" height="40" fill="#15181d"/>
-<rect x="0" y="${FLOOR}" width="420" height="2" fill="#2a2f37"/>
-<ellipse cx="170" cy="${FLOOR + 4}" rx="70" ry="9" fill="url(#lampPool)"/>
-<path d="M156 110 L210 ${FLOOR} L126 ${FLOOR}Z" fill="url(#cone)"/>
-<g fill="#2b313a">
+<circle cx="330" cy="60" r="13" fill="#ffd45c"/>
+<path d="M100 92 q10 -10 22 -4 q8 -10 20 -2 q12 0 10 10 h-56z" fill="#fff" opacity=".9"/>
+<path d="M80 206 V164 h22 v-12 h26 v12 h16 V206Z M150 206 V172 h30 v-8 h24 v42Z" fill="#9fb3c4"/>
+<rect x="90" y="172" width="6" height="7" fill="#d6e4ee"/>
+<rect x="160" y="180" width="6" height="7" fill="#d6e4ee"/>
+<rect x="0" y="${FLOOR}" width="420" height="40" fill="#8b949c"/>
+<rect x="0" y="${FLOOR}" width="420" height="3" fill="#a7b0b8"/>
+<g fill="#4c5866">
   <rect x="148" y="104" width="4" height="${FLOOR - 104}"/>
   <path d="M146 104 h24 l2 5 h-28z"/>
 </g>
-<rect x="152" y="109" width="16" height="3" rx="1.5" fill="#ffe2a8"/>
 <g id="house">
   <rect x="${DOOR_X - 4}" y="${TOP - 30}" width="${BACK - DOOR_X + 20}" height="${H + 30}" fill="url(#siding)"/>
   <rect x="${DOOR_X + 4}" y="${TOP}" width="${BACK - DOOR_X}" height="${H}" fill="url(#inside)"/>
@@ -80,8 +70,8 @@ ${STARS.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#dfe8ff" 
   <rect x="${DOOR_X + 62}" y="${TOP + 32}" width="12" height="12" fill="#7a3d34"/>
   <path d="M${DOOR_X + 110} ${TOP} v10" stroke="#8a7a64" stroke-width="1"/>
   <circle cx="${DOOR_X + 110}" cy="${TOP + 13}" r="4" fill="#ffe2a8" class="bulb"/>
-  <path d="M${DOOR_X - 12} ${TOP - 30} L${DOOR_X + 56} ${TOP - 64} L430 ${TOP - 64} L430 ${TOP - 30}Z" fill="#1a1e25"/>
-  <rect x="${DOOR_X - 14}" y="${TOP - 34}" width="${BACK - DOOR_X + 40}" height="5" fill="#0f1217"/>
+  <path d="M${DOOR_X - 12} ${TOP - 30} L${DOOR_X + 56} ${TOP - 64} L430 ${TOP - 64} L430 ${TOP - 30}Z" fill="#3f4e63"/>
+  <rect x="${DOOR_X - 14}" y="${TOP - 34}" width="${BACK - DOOR_X + 40}" height="5" fill="#2c384a"/>
 </g>
 `;
 

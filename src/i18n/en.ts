@@ -3,6 +3,7 @@ const sig = (name: string, short: string, on: string, off: string) => ({ name, s
 
 export const en = {
   ui: {
+    pressMe: 'Hold the switch',
     tagline: 'Wire little machines with ladder logic. Press Run. Watch them work, or break.',
     continue: 'Continue',
     start: 'Start',

@@ -73,8 +73,8 @@ function ConfirmDialog() {
       <div class="confirm" role="alertdialog" aria-modal="true">
         <p>{c.text}</p>
         <div class="result-actions">
-          <button class="hw" onClick={close}>{t('ui.cancel')}</button>
-          <button class={`hw ${c.danger ? 'danger' : 'run'}`} ref={yes} onClick={() => { close(); c.onYes(); }}>{c.yes}</button>
+          <button class="btn" onClick={close}>{t('ui.cancel')}</button>
+          <button class={`btn ${c.danger ? 'danger' : 'primary'}`} ref={yes} onClick={() => { close(); c.onYes(); }}>{c.yes}</button>
         </div>
       </div>
     </div>

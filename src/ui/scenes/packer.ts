@@ -1,4 +1,4 @@
-// Box packer on a night-shift factory floor: belt, chute eye, crate, control panel.
+// Box packer on a bright factory floor: belt, chute eye, crate, control panel.
 import { CRATE_SIZE, FALL_TIME } from '../../sim/packer';
 import type { Signals } from '../../sim/ladder';
 import { el, makeFail, makeRoot, type Label, type Scene } from './svg';
@@ -11,21 +11,21 @@ const CRATE_X = CHUTE_X - 30, CRATE_W = 60, CRATE_TOP = 142, FLOOR = 184;
 const SVG = `
 <defs>
   <linearGradient id="pk-wall" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#1b232c"/><stop offset="1" stop-color="#262f38"/>
+    <stop offset="0" stop-color="#e3e8ec"/><stop offset="1" stop-color="#d0d8de"/>
   </linearGradient>
   <pattern id="pk-belt" width="10" height="6" patternUnits="userSpaceOnUse">
-    <rect width="10" height="6" fill="#23292f"/><rect width="2" height="6" fill="#363e46"/>
+    <rect width="10" height="6" fill="#d6dde2"/><rect width="2" height="6" fill="#c5ced5"/>
   </pattern>
 </defs>
 <rect width="316" height="196" fill="url(#pk-wall)"/>
 <g opacity=".5">
-  <rect x="20" y="12" width="60" height="34" rx="2" fill="#0c1320" stroke="#3b444e"/>
-  <rect x="96" y="12" width="60" height="34" rx="2" fill="#0c1320" stroke="#3b444e"/>
-  <path d="M50 12 V46 M126 12 V46 M20 29 H80 M96 29 H156" stroke="#3b444e"/>
+  <rect x="20" y="12" width="60" height="34" rx="2" fill="#bfe0f2" stroke="#8794a6"/>
+  <rect x="96" y="12" width="60" height="34" rx="2" fill="#bfe0f2" stroke="#8794a6"/>
+  <path d="M50 12 V46 M126 12 V46 M20 29 H80 M96 29 H156" stroke="#8794a6"/>
 </g>
-<path d="M0 ${FLOOR} H316" stroke="#3b444e" stroke-width="2"/>
-<rect x="0" y="${FLOOR}" width="316" height="20" fill="#15191d"/>
-<path d="M${BX + 14} ${BY + 14} V${FLOOR} M${BX + BL - 14} ${BY + 14} V${FLOOR}" stroke="#2b333c" stroke-width="6"/>
+<path d="M0 ${FLOOR} H316" stroke="#7d8893" stroke-width="2"/>
+<rect x="0" y="${FLOOR}" width="316" height="20" fill="#9aa3ab"/>
+<path d="M${BX + 14} ${BY + 14} V${FLOOR} M${BX + BL - 14} ${BY + 14} V${FLOOR}" stroke="#5b656f" stroke-width="6"/>
 `;
 
 export function packerScene(host: HTMLElement, label: Label, aria: string): Scene {
@@ -33,7 +33,7 @@ export function packerScene(host: HTMLElement, label: Label, aria: string): Scen
 
   // belt
   const belt = el('g', { class: 'belt' }, root);
-  el('rect', { x: BX, y: BY, width: BL, height: 12, rx: 6, fill: '#23292f', class: 'belt-surface' }, belt);
+  el('rect', { x: BX, y: BY, width: BL, height: 12, rx: 6, fill: '#3a434c', class: 'belt-surface' }, belt);
   el('path', { d: `M${BX + 8} ${BY + 1.5} H${BX + BL - 8} M${BX + 8} ${BY + 10.5} H${BX + BL - 8}`, class: 'belt-marks' }, belt);
   const rollers = [BX + 6, BX + BL - 6].map((x) => {
     const g = el('g', { transform: `translate(${x} ${BY + 6})` }, belt);
@@ -66,7 +66,7 @@ export function packerScene(host: HTMLElement, label: Label, aria: string): Scen
 
   // control panel on the wall
   const panel = el('g', { transform: 'translate(206 14)' }, root);
-  el('rect', { width: 100, height: 50, rx: 4, fill: '#20262d', stroke: '#3b444e' }, panel);
+  el('rect', { width: 100, height: 50, rx: 4, fill: '#f4f6f8', stroke: '#8794a6' }, panel);
   const btn = (x: number, id: string, cls: string) => {
     el('circle', { cx: x, cy: 18, r: 7, class: `pbtn ${cls}` }, panel);
     const lamp = el('circle', { cx: x, cy: 18, r: 7, class: 'pbtn-lit' }, panel);
