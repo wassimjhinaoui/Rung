@@ -116,6 +116,14 @@ export interface Result {
   failAt?: number;
 }
 
+/**
+ * Which recorded frame to show after `elapsedMs` of playback. Clamped at both
+ * ends: requestAnimationFrame can report a time slightly before playback began.
+ */
+export function frameIndex(elapsedMs: number, count: number): number {
+  return Math.max(0, Math.min(count - 1, Math.floor(elapsedMs / 1000 / DT)));
+}
+
 export function runScenario(p: Program, sc: Scenario): Result {
   const w = newWorld(sc.start.pos, carAt(sc, 0));
   const frames: Frame[] = [{ t: 0, pos: w.pos, carX: w.carX, sig: w.sig }];

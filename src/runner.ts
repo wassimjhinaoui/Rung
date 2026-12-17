@@ -2,7 +2,7 @@
 import { batch } from '@preact/signals';
 import { countContacts, type Signals } from './sim/ladder';
 import {
-  CAR_DRIVE_TIME, CAR_OUT, CAR_PARKED, DT, newWorld, runScenario, step, type Frame, type Result,
+  CAR_DRIVE_TIME, CAR_OUT, CAR_PARKED, DT, frameIndex, newWorld, runScenario, step, type Frame, type Result,
 } from './sim/garage';
 import { FAILS, GOALS, stars } from './sim/levels';
 import { caption, driveInput, failKind, frame, liveSig, mode, result, save, updateSave } from './state';
@@ -29,27 +29,37 @@ export function resetScene() {
 }
 
 // ---------- tests ----------
-let token = { stop: false };
+interface Token { stop: boolean; abort?: () => void }
+let token: Token = { stop: false };
 
-const sleep = (ms: number, t: { stop: boolean }) =>
-  new Promise<void>((res) => setTimeout(res, ms)).then(() => { if (t.stop) throw new Error('stopped'); });
+const STOPPED = new Error('stopped');
 
-function play(frames: Frame[], t: { stop: boolean }) {
+/** Wait, but end at once if the run is stopped. */
+const sleep = (ms: number, t: Token) =>
+  new Promise<void>((res, rej) => {
+    const id = setTimeout(() => (t.stop ? rej(STOPPED) : res()), ms);
+    t.abort = () => { clearTimeout(id); rej(STOPPED); };
+  });
+
+function play(frames: Frame[], t: Token) {
   return new Promise<void>((res, rej) => {
     const t0 = performance.now();
+    let raf = 0;
+    t.abort = () => { cancelAnimationFrame(raf); rej(STOPPED); };
     const tick = (now: number) => {
-      if (t.stop) return rej(new Error('stopped'));
-      const i = Math.min(frames.length - 1, Math.floor((now - t0) / 1000 / DT));
+      if (t.stop) return rej(STOPPED);
+      const i = frameIndex(now - t0, frames.length);
       show(frames[i]);
       if (i >= frames.length - 1) res();
-      else requestAnimationFrame(tick);
+      else raf = requestAnimationFrame(tick);
     };
-    requestAnimationFrame(tick);
+    raf = requestAnimationFrame(tick);
   });
 }
 
 export function stopRun() {
   token.stop = true;
+  token.abort?.();
 }
 
 export async function runTests() {
@@ -57,7 +67,8 @@ export async function runTests() {
   const s = save.peek();
   const goal = GOALS[s.goal];
   const results: Result[] = goal.scenarios.map((sc) => runScenario(s.program, sc));
-  const t = (token = { stop: false });
+  stopRun();
+  const t: Token = (token = { stop: false });
   batch(() => {
     result.value = null;
     failKind.value = null;
@@ -87,11 +98,15 @@ export async function runTests() {
   } catch {
     /* stopped by the player */
   } finally {
-    batch(() => {
-      caption.value = null;
-      if (mode.peek() === 'run') mode.value = 'edit';
-      liveSig.value = null;
-    });
+    // only clean up if no newer run has started since
+    if (token === t) {
+      batch(() => {
+        caption.value = null;
+        if (mode.peek() === 'run') mode.value = 'edit';
+        liveSig.value = null;
+      });
+      if (t.stop) resetScene();
+    }
   }
 }
 

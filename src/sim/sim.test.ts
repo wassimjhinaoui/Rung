@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { countContacts, emptySignals, evalRung, parseRung, scan, type Program } from './ladder';
-import { runScenario } from './garage';
+import { DT, frameIndex, runScenario } from './garage';
 import { GOALS } from './levels';
 
 const prog = (...rungs: string[]): Program => rungs.map(parseRung);
@@ -64,5 +64,20 @@ describe('typical mistakes fail visibly', () => {
 
   it('no car eye: door hits the car', () => {
     expect(failsOf(REF[2], 3).map(([, f]) => f)).toContain('carHit');
+  });
+});
+
+describe('playback', () => {
+  it('never picks a frame before the first one', () => {
+    // requestAnimationFrame can report a time a little before playback started
+    expect(frameIndex(-5, 100)).toBe(0);
+  });
+
+  it('stops at the last frame', () => {
+    expect(frameIndex(60_000, 100)).toBe(99);
+  });
+
+  it('advances one frame per tick', () => {
+    expect(frameIndex(DT * 1000 * 10.5, 100)).toBe(10);
   });
 });
