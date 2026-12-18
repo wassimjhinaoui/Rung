@@ -4,13 +4,25 @@
 
 export type SignalId = string;
 export type Signals = Record<SignalId, boolean>;
+/** analog inputs, such as a pressure in bar */
+export type Nums = Record<SignalId, number>;
 
-/** no = normally open, nc = normally closed, rise = passes for one scan when the signal turns on */
-export type ContactKind = 'no' | 'nc' | 'rise';
+/** no = normally open, nc = normally closed, rise = passes for one scan when the signal turns on,
+ *  gt / lt = compare: passes while an analog value is above / below `value` */
+export type ContactKind = 'no' | 'nc' | 'rise' | 'gt' | 'lt';
 export interface Contact {
   sig: SignalId;
   kind: ContactKind;
+  /** the limit, for compare contacts */
+  value?: number;
 }
+
+export const isCompare = (k: ContactKind) => k === 'gt' || k === 'lt';
+
+/** "!TOP", "^NEXT", "P>8": the text form used by parseRung, hints and tests */
+export const contactToken = (c: Contact) =>
+  c.kind === 'gt' || c.kind === 'lt' ? `${c.sig}${c.kind === 'gt' ? '>' : '<'}${c.value ?? 0}`
+  : (c.kind === 'nc' ? '!' : c.kind === 'rise' ? '^' : '') + c.sig;
 
 /** out = plain coil, set/reset = latch, ton = on-delay timer, tof = off-delay timer, ctu = up counter */
 export type CoilKind = 'out' | 'set' | 'reset' | 'ton' | 'tof' | 'ctu';
@@ -42,38 +54,42 @@ export interface Plc {
   count: Record<SignalId, number>;
   /** counter rung state last scan, to count rising edges */
   lastIn: Record<SignalId, boolean>;
+  /** analog input values this scan */
+  num: Nums;
 }
 
 export function newPlc(signals: SignalId[]): Plc {
   const sig: Signals = {};
   for (const s of signals) sig[s] = false;
-  return { sig, prev: { ...sig }, acc: {}, count: {}, lastIn: {} };
+  return { sig, prev: { ...sig }, acc: {}, count: {}, lastIn: {}, num: {} };
 }
 
-export function contactPasses(c: Contact, s: Signals, prev: Signals): boolean {
+export function contactPasses(c: Contact, s: Signals, prev: Signals, num: Nums = {}): boolean {
+  if (c.kind === 'gt') return (num[c.sig] ?? 0) > (c.value ?? 0);
+  if (c.kind === 'lt') return (num[c.sig] ?? 0) < (c.value ?? 0);
   const v = !!s[c.sig];
   if (c.kind === 'nc') return !v;
   if (c.kind === 'rise') return v && !prev[c.sig];
   return v;
 }
 
-export function evalRung(r: Rung, s: Signals, prev: Signals): boolean {
-  const branch = r.rows.some((row) => row.length > 0 && row.every((c) => contactPasses(c, s, prev)));
-  return branch && r.series.every((c) => contactPasses(c, s, prev));
+export function evalRung(r: Rung, s: Signals, prev: Signals, num: Nums = {}): boolean {
+  const branch = r.rows.some((row) => row.length > 0 && row.every((c) => contactPasses(c, s, prev, num)));
+  return branch && r.series.every((c) => contactPasses(c, s, prev, num));
 }
 
 /**
  * One PLC scan. Inputs are copied in, then rungs are solved top to bottom;
  * each coil updates at once, so later rungs see the new value.
  */
-export function scan(p: Program, plc: Plc, inputs: Signals, dt: number): Plc {
+export function scan(p: Program, plc: Plc, inputs: Signals, dt: number, num: Nums = plc.num ?? {}): Plc {
   const prev = plc.sig;
   const s: Signals = { ...plc.sig, ...inputs };
   const acc = { ...plc.acc };
   const count = { ...plc.count };
   const lastIn = { ...plc.lastIn };
   for (const r of p) {
-    const on = evalRung(r, s, prev);
+    const on = evalRung(r, s, prev, num);
     const { kind, target, preset = 0 } = r.coil;
     switch (kind) {
       case 'out': s[target] = on; break;
@@ -100,7 +116,7 @@ export function scan(p: Program, plc: Plc, inputs: Signals, dt: number): Plc {
         break;
     }
   }
-  return { sig: s, prev, acc, count, lastIn };
+  return { sig: s, prev, acc, count, lastIn, num };
 }
 
 export interface RungFlow {
@@ -113,14 +129,14 @@ export interface RungFlow {
 }
 
 /** Where power flows in a rung, for highlighting energized wires. */
-export function rungFlow(r: Rung, s: Signals, prev: Signals): RungFlow {
+export function rungFlow(r: Rung, s: Signals, prev: Signals, num: Nums = {}): RungFlow {
   const rows = r.rows.map((row) => {
     let p = true;
-    return row.map((c) => (p = p && contactPasses(c, s, prev)));
+    return row.map((c) => (p = p && contactPasses(c, s, prev, num)));
   });
   const join = rows.some((f, i) => r.rows[i].length > 0 && f[f.length - 1]);
   let p = join;
-  const series = r.series.map((c) => (p = p && contactPasses(c, s, prev)));
+  const series = r.series.map((c) => (p = p && contactPasses(c, s, prev, num)));
   return { rows, join, series, coil: p };
 }
 
@@ -131,11 +147,13 @@ export function countContacts(p: Program): number {
 /** Parse a compact text form, handy for tests and reference solutions:
  *  "UP = (BTN | UP) & !TOP & !DOWN"  -> rows [[BTN],[UP]], series [!TOP,!DOWN]
  *  "S M1 = BTN", "R M1 = T2", "TON T1 2 = M1", "CTU C1 3 = ^EYE"
- *  Prefix ! = normally closed, ^ = rising edge. */
+ *  Prefix ! = normally closed, ^ = rising edge. "P>8", "P<6" = compare. */
 export function parseRung(text: string): Rung {
   const [lhs, rhs] = text.split('=').map((t) => t.trim());
   const contact = (t: string): Contact => {
     t = t.trim();
+    const cmp = /^(\w+)\s*([<>])\s*(-?[\d.]+)$/.exec(t);
+    if (cmp) return { sig: cmp[1], kind: cmp[2] === '>' ? 'gt' : 'lt', value: Number(cmp[3]) };
     if (t.startsWith('!')) return { sig: t.slice(1), kind: 'nc' };
     if (t.startsWith('^')) return { sig: t.slice(1), kind: 'rise' };
     return { sig: t, kind: 'no' };

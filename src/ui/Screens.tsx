@@ -202,6 +202,7 @@ function BlockIcon({ b }: { b: BlockId }) {
     timer: <><path d="M0 20H8M40 20H48" /><rect x="8" y="8" width="32" height="24" rx="3" /><text x="24" y="24" text-anchor="middle" class="sm">TON</text></>,
     counter: <><path d="M0 20H8M40 20H48" /><rect x="8" y="8" width="32" height="24" rx="3" /><text x="24" y="24" text-anchor="middle" class="sm">CTU</text></>,
     offdelay: <><path d="M0 20H8M40 20H48" /><rect x="8" y="8" width="32" height="24" rx="3" /><text x="24" y="24" text-anchor="middle" class="sm">TOF</text></>,
+    compare: <><path d="M0 20H12M36 20H48" /><rect x="12" y="8" width="24" height="24" rx="3" /><text x="24" y="25" text-anchor="middle">&gt;</text></>,
   };
   return <svg class={`block-icon k-${blockKind(b)}`} viewBox="0 0 48 40" aria-hidden="true">{paths[b]}</svg>;
 }

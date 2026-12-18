@@ -1,7 +1,8 @@
 # Rung: notes for Claude
 
 Rung is a mobile-first web puzzle game: wire machines with ladder logic, press Run, watch them
-work or break. Nine levels (garage, tank, crossing, packer, carwash, mixer, starter, sump, sorter),
+work or break. Ten levels (garage, tank, crossing, packer, carwash, mixer, starter, sump, sorter,
+compressor),
 English and French. See README.md for the level checklist.
 
 ## About the owner
@@ -36,8 +37,8 @@ publishes to GitHub Pages: https://wassimjhinaoui.github.io/Rung/
 
 - `src/sim/ladder.ts`: the PLC. A rung is (parallel rows OR'd) AND series contacts; a parallel
   group is only allowed at the start of a rung. Rungs are solved top to bottom. `parseRung`
-  reads text like `"S M1 = (A | B) & !C"`, `"TON T1 3 = M1"`, `"CTU C1 3 = ^EYE"`
-  (`!` normally closed, `^` rising edge).
+  reads text like `"S M1 = (A | B) & !C"`, `"TON T1 3 = M1"`, `"CTU C1 3 = ^EYE"`, `"S COMP = P<6"`
+  (`!` normally closed, `^` rising edge, `P<6` / `P>8` compare on an analog input).
 - `src/sim/<machine>.ts`: each machine's physics, failure codes and scenarios.
 - `src/sim/levels.ts`: levels, goals, par, and `introduces` (blocks a goal first needs).
 - `src/sim/hints.ts`: a fix diagram for every failure code.

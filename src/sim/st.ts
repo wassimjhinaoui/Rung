@@ -11,8 +11,11 @@ export interface StOptions {
   /** comment for each machine input and output: "START: Start button" */
   io: { id: SignalId; name: string; dir: 'in' | 'out' }[];
   relays: SignalId[];
+  /** analog inputs, declared REAL */
+  analog?: { id: SignalId; name: string }[];
 }
 
+const real = (v: number) => (Number.isInteger(v) ? `${v}.0` : String(v));
 const time = (s: number) => (Number.isInteger(s) ? `T#${s}S` : `T#${Math.round(s * 1000)}MS`);
 
 export function toStructuredText(p: Program, o: StOptions): string {
@@ -25,6 +28,7 @@ export function toStructuredText(p: Program, o: StOptions): string {
   const name = (s: SignalId) => (fb.has(s) ? `${s}.Q` : s);
   const edgeName = (s: SignalId) => `${s}_RISE`;
   const term = (c: Contact) => {
+    if (c.kind === 'gt' || c.kind === 'lt') return `(${c.sig} ${c.kind === 'gt' ? '>' : '<'} ${real(c.value ?? 0)})`;
     if (c.kind === 'nc') return `NOT ${name(c.sig)}`;
     if (c.kind === 'rise') {
       if (!edges.includes(c.sig)) edges.push(c.sig);
@@ -67,6 +71,7 @@ export function toStructuredText(p: Program, o: StOptions): string {
     for (const c of [...r.rows.flat(), ...r.series]) used.add(c.sig);
   }
   const vars: string[] = [];
+  for (const a of o.analog ?? []) vars.push(`  ${a.id} : REAL; (* input: ${a.name} *)`);
   for (const io of o.io) vars.push(`  ${io.id} : BOOL; (* ${io.dir === 'in' ? 'input' : 'output'}: ${io.name} *)`);
   for (const s of o.relays) if (used.has(s)) vars.push(`  ${s} : BOOL;`);
   for (const s of o.timers) if (used.has(s)) vars.push(`  ${s} : ${timerKind[s] ?? 'TON'};`);

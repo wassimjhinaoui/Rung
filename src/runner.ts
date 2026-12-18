@@ -25,11 +25,11 @@ function show(f: Frame, isLive = true) {
   batch(() => {
     frame.value = f;
     if (!isLive) { if (live.peek()) live.value = null; return; }
-    const next: Live = { sig: f.sig, prev: f.prev, acc: round(f.acc), count: f.count };
+    const next: Live = { sig: f.sig, prev: f.prev, acc: round(f.acc), count: f.count, num: round(f.num ?? {}) };
     const cur = live.peek();
     // a relay click whenever one of the machine's outputs switches
     if (cur && level.peek().machine.outputs.some((o) => !!cur.sig[o] !== !!next.sig[o])) sfx('relay');
-    if (!cur || !same(cur.sig, next.sig) || !same(cur.prev, next.prev) || !same(cur.acc, next.acc) || !same(cur.count, next.count)) {
+    if (!cur || !same(cur.sig, next.sig) || !same(cur.prev, next.prev) || !same(cur.acc, next.acc) || !same(cur.count, next.count) || !same(cur.num ?? {}, next.num ?? {})) {
       live.value = next;
     }
   });
@@ -41,7 +41,7 @@ export function resetScene() {
   const w = l.machine.init(sc);
   const ext = sc.ext(0);
   const plc = newPlc(signalsFor(l).map((s) => s.id));
-  show({ t: 0, view: l.machine.view(w, ext), sig: { ...plc.sig, ...l.machine.sense(w, ext) }, prev: {}, acc: {}, count: {} }, false);
+  show({ t: 0, view: l.machine.view(w, ext), sig: { ...plc.sig, ...l.machine.sense(w, ext) }, prev: {}, acc: {}, count: {}, num: l.machine.senseNum?.(w, ext) ?? {} }, false);
   failKind.value = null;
 }
 
@@ -369,7 +369,7 @@ export function startDrive() {
       acc -= DT;
       tt += DT;
       e = ext(inp, DT);
-      plc = scan(levelSave.peek().program, plc, m.sense(w, e), DT);
+      plc = scan(levelSave.peek().program, plc, m.sense(w, e), DT, m.senseNum?.(w, e) ?? {});
       const f = m.act(w, plc.sig, e, DT, sc);
       if (f) {
         broken = true;
@@ -383,7 +383,7 @@ export function startDrive() {
       }
     }
     if (broken) acc = 0;
-    show({ t: tt, view: m.view(w, e), sig: plc.sig, prev: plc.prev, acc: plc.acc, count: plc.count });
+    show({ t: tt, view: m.view(w, e), sig: plc.sig, prev: plc.prev, acc: plc.acc, count: plc.count, num: plc.num });
     raf = requestAnimationFrame(loop);
   };
   raf = requestAnimationFrame(loop);

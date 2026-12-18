@@ -161,5 +161,21 @@
       "noAlarm": "The rod is stuck half out, and nobody knows.",
       "falseAlarm": "The alarm went off with nothing wrong. Nobody trusts it now."
     }
+  },
+  "compressor": {
+    "name": "Air compressor",
+    "goals": [
+      "Keep the air up",
+      "Rest the motor",
+      "Broken wire"
+    ],
+    "fails": {
+      "lowAir": "The pressure fell under 4 bar. Every tool in the shop stopped.",
+      "overPressure": "The safety valve blew. Loud, and the tank was never meant to go that high.",
+      "shortCycle": "The motor started more than 3 times in 10 s. It is cooking.",
+      "noFault": "The sensor wire broke and nobody was told.",
+      "blindRun": "The compressor kept running on a dead sensor.",
+      "falseFault": "The fault lamp came on with a healthy sensor."
+    }
   }
 }

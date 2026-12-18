@@ -3,7 +3,9 @@ import { useSignalEffect } from '@preact/signals';
 import { useEffect, useRef } from 'preact/hooks';
 import { Check, ChevronLeft, Gauge, Play, Repeat2, RotateCcw, Skull, Sparkles, Square, Swords, Wrench, X } from 'lucide-preact';
 import { signalsFor } from '../sim/levels';
-import { caption, driveInput, driveResets, failKind, frame, goal, level, levelSave, mode, result, runIndex, sandbox, save } from '../state';
+import { caption, driveInput, driveResets, failKind, frame, goal, level, levelSave, mode, result, runIndex, sandbox, save, updateSave } from '../state';
+import { BlockDemo } from './Demo';
+import { play } from '../feedback';
 import { dict, lang, sigText, t } from '../i18n';
 import {
   challengeFriend, cycleSpeed, goToGoal, leaveGame, nextGoal, nextLevel, pressDrive, resetScene, runTests, startDrive, stopDrive, stopRun,
@@ -27,6 +29,7 @@ export function Game() {
       <Bar />
       <ResultPanel />
       <Sheet />
+      <NewBlocks />
     </div>
   );
 }
@@ -261,6 +264,38 @@ function ResultPanel() {
         {!r.lastGoal && <button class="btn primary" ref={primary} onClick={nextGoal}>{t('ui.nextGoal')}</button>}
         {r.lastGoal && !r.lastLevel && <button class="btn primary" ref={primary} onClick={nextLevel}>{t('ui.nextLevel')}</button>}
         {r.lastGoal && r.lastLevel && <button class="btn primary" ref={primary} onClick={() => leaveGame('manual')}>{t('ui.manual')}</button>}
+      </div>
+    </div>
+  );
+}
+
+/** "New block unlocked": a reward card, the first time a goal needs a block the player has never had. */
+function NewBlocks() {
+  const blocks = (goal.value.introduces ?? []).filter((b) => !(save.value.seenBlocks ?? []).includes(b));
+  const show = blocks.length > 0 && !sandbox.value && mode.value === 'edit' && !result.value && coachStep.value < 0
+    && !document.documentElement.classList.contains('capture');
+  const btn = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!show) return;
+    play('unlock');
+    btn.current?.focus({ preventScroll: true });
+  }, [show, blocks.join()]);
+  if (!show) return null;
+  const done = () => updateSave((s) => { s.seenBlocks = [...new Set([...(s.seenBlocks ?? []), ...blocks])]; });
+  return (
+    <div class="unlock-wrap" role="dialog" aria-modal="true" aria-labelledby="unlock-title" onKeyDown={(e) => { if (e.key === 'Escape') done(); }}>
+      <div class="unlock-scrim" onClick={done} />
+      <div class="unlock-card">
+        <div class="unlock-rays" aria-hidden="true" />
+        <p class="unlock-badge" id="unlock-title"><Sparkles size={16} aria-hidden="true" />{t('ui.newBlock')}</p>
+        {blocks.map((b) => (
+          <section key={b} class="unlock-block">
+            <h2>{dict.value.blocks[b].name}</h2>
+            <BlockDemo b={b} />
+            <p>{dict.value.blocks[b].body}</p>
+          </section>
+        ))}
+        <button ref={btn} class="btn primary unlock-go" onClick={done}>{t('ui.tryIt')}</button>
       </div>
     </div>
   );

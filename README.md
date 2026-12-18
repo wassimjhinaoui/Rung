@@ -2,8 +2,8 @@
 
 Puzzle game: wire little machines with ladder logic, press Run, watch them work or break.
 
-Nine machines. The first five each teach new blocks; the last four use
-everything together:
+Ten machines. The first five each teach new blocks, the next four use
+everything together, and the tenth adds compare blocks on an analog value:
 
 1. Garage door: contacts (normally open and closed), coils, parallel branches.
 2. Rooftop water tank: Set and Reset coils.
@@ -14,6 +14,7 @@ everything together:
 7. Star-delta starter: seal-in, timed changeover, contactor dead time, overload trip.
 8. Sump pumps: duty and standby pumps that take turns, cover a trip, and both run in a storm.
 9. Sorter: a pneumatic pusher with end-of-stroke switches, a tracked part, and a stuck-cylinder alarm.
+10. Air compressor: compare contacts on a pressure reading, hysteresis against short-cycling, a broken-wire fault.
 
 Live at https://wassimjhinaoui.github.io/Rung/. Every push to `main` deploys there.
 Open it once with `?nostats` on your own devices so you are not counted as a player.
@@ -36,7 +37,7 @@ npm run build    # static site in dist/, deployable to any static host
 - `src/sim/`: game logic, pure TypeScript with unit tests, no UI code.
   - `ladder.ts`: rungs, contacts, coils (out, set, reset, on-delay and off-delay timers, counter), PLC-style scan.
   - `machine.ts`: what a machine provides, and the scenario runner that grades a ladder.
-  - `garage.ts`, `tank.ts`, `crossing.ts`, `packer.ts`, `carwash.ts`, `mixer.ts`, `starter.ts`, `sump.ts`, `sorter.ts`:
+  - `garage.ts`, `tank.ts`, `crossing.ts`, `packer.ts`, `carwash.ts`, `mixer.ts`, `starter.ts`, `sump.ts`, `sorter.ts`, `compressor.ts`:
     one machine each, with its test scenarios.
   - `levels.ts`: levels, goals, which blocks each level unlocks, best-known contact counts.
   - `sim.test.ts`: a known-good ladder for every goal, plus typical mistakes that must fail.

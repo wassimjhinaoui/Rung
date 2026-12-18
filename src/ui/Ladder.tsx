@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { Code, Share2, Trash2, Undo2 } from 'lucide-preact';
-import { countContacts, rungFlow, type Coil, type Contact, type Rung as RungT } from '../sim/ladder';
+import { contactPasses, contactToken, countContacts, rungFlow, type Coil, type Contact, type Rung as RungT } from '../sim/ladder';
 import { signalsFor, type SignalGroup } from '../sim/levels';
 import { confirmAsk, goal, level, levelSave, live, mode, rememberLadder, sandbox, toast, undoKey, undoLadder, undoStack, updateLevel, type Live } from '../state';
 import { sigText, t } from '../i18n';
@@ -96,7 +96,8 @@ function showCode() {
   const io = [...l.machine.inputs, ...l.machine.outputs].map((id) => ({
     id, name: sigText(l.id, id, groups.get(id)!).name, dir: groups.get(id) === 'input' ? 'in' as const : 'out' as const,
   }));
-  const code = toStructuredText(levelSave.peek().program, { timers: l.timers, counters: l.counters, relays: l.relays, io });
+  const analog = (l.machine.analog ?? []).map((a) => ({ id: a.id, name: sigText(l.id, a.id, 'analog').name }));
+  const code = toStructuredText(levelSave.peek().program, { timers: l.timers, counters: l.counters, relays: l.relays, io, analog });
   openCodeSheet(t('ui.codeTitle'), code);
   track('code', { level: l.id });
 }
@@ -231,10 +232,10 @@ interface RungProps {
 }
 
 /** "!TOP" for a normally closed TOP contact, as in parseRung */
-export const contactToken = (c: Contact) => (c.kind === 'nc' ? '!' : c.kind === 'rise' ? '^' : '') + c.sig;
+export { contactToken };
 
 export function Rung({ rung, ri, top, l, coilX, railR, live: lv, locked, name, canRemove, fix }: RungProps) {
-  const flow = lv ? rungFlow(rung, lv.sig, lv.prev) : null;
+  const flow = lv ? rungFlow(rung, lv.sig, lv.prev, lv.num) : null;
   const run = !!lv;
   const rowY = (i: number) => top + RH * (i + 0.5);
   const cellX = (j: number) => RAIL_L + LEAD + CW * (j + 0.5);
@@ -327,6 +328,9 @@ export function Rung({ rung, ri, top, l, coilX, railR, live: lv, locked, name, c
   return <g class="rung" aria-label={`${ri + 1}: ${coilName}`}>{out}</g>;
 }
 
+/** 8, 6.5, -2.5: no trailing zeros */
+const fmtNum = (v: number) => String(Math.round(v * 10) / 10);
+
 function ContactSym({ c, x, y, live: lv, label, powered, passes, locked, onTap, fix }: {
   c: Contact; x: number; y: number; live: Live | null; label: { name: string; short: string };
   powered: boolean; passes: boolean; locked: boolean; onTap(): void; fix?: boolean;
@@ -340,9 +344,10 @@ function ContactSym({ c, x, y, live: lv, label, powered, passes, locked, onTap, 
       </g>
     );
   }
-  const v = !!lv?.sig[c.sig];
-  const conducting = !!lv && (c.kind === 'nc' ? !v : c.kind === 'rise' ? v && !lv.prev[c.sig] : v);
-  const aria = `${t(`contactKinds.${c.kind}`)}: ${label.name}`;
+  const conducting = !!lv && contactPasses(c, lv.sig, lv.prev, lv.num);
+  const cmp = c.kind === 'gt' || c.kind === 'lt';
+  const aria = cmp ? `${label.name} ${c.kind === 'gt' ? '>' : '<'} ${c.value}` : `${t(`contactKinds.${c.kind}`)}: ${label.name}`;
+  const reading = cmp && lv?.num ? lv.num[c.sig] : undefined;
   return (
     <g class={`contact tap${conducting ? ' conducting' : ''}${fix ? ' fix' : ''}`} role="button" tabindex={locked ? -1 : 0} aria-label={aria}
       aria-disabled={locked} onClick={locked ? undefined : onTap} onKeyDown={locked ? undefined : keyTap(onTap)}>
@@ -351,9 +356,18 @@ function ContactSym({ c, x, y, live: lv, label, powered, passes, locked, onTap, 
       {fix && <rect class="fix-ring" x={x - CW / 2 + 2} y={y - 22} width={CW - 4} height={RH - 4} rx={8} />}
       <rect class="chip-edge" x={x - HALF} y={y - 13} width={HALF * 2} height={29} rx={5} />
       <rect class="chip-face" x={x - HALF} y={y - 15} width={HALF * 2} height={28} rx={5} />
-      <line class={`lead${powered ? ' live' : ''}`} x1={x - HALF + 3} y1={y} x2={x - 6} y2={y} />
-      <line class={`lead${passes ? ' live' : ''}`} x1={x + 6} y1={y} x2={x + HALF - 3} y2={y} />
-      <path class="plate" d={`M${x - 6} ${y - 9}V${y + 8}M${x + 6} ${y - 9}V${y + 8}`} />
+      {cmp ? (
+        <>
+          <text class="cmp-val" x={x} y={y + 4} text-anchor="middle">{c.kind === 'gt' ? '>' : '<'}{fmtNum(c.value ?? 0)}</text>
+          {reading !== undefined && <text class="cmp-read" x={x} y={y - 20} text-anchor="middle">{reading.toFixed(1)}</text>}
+        </>
+      ) : (
+        <>
+          <line class={`lead${powered ? ' live' : ''}`} x1={x - HALF + 3} y1={y} x2={x - 6} y2={y} />
+          <line class={`lead${passes ? ' live' : ''}`} x1={x + 6} y1={y} x2={x + HALF - 3} y2={y} />
+          <path class="plate" d={`M${x - 6} ${y - 9}V${y + 8}M${x + 6} ${y - 9}V${y + 8}`} />
+        </>
+      )}
       {c.kind === 'nc' && <path class="plate" d={`M${x - 9} ${y + 7}L${x + 9} ${y - 8}`} />}
       {c.kind === 'rise' && <path class="plate thin" d={`M${x} ${y + 7}V${y - 7}M${x - 3.5} ${y - 3}L${x} ${y - 7}L${x + 3.5} ${y - 3}`} />}
       <text class="label" x={x} y={y + 29} text-anchor="middle">{label.short}</text>

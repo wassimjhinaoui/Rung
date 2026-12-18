@@ -226,6 +226,10 @@ kbd {
 .ladder .contact.conducting .plate, .ladder .contact.conducting .lead { stroke: var(--current-deep); }
 .ladder .contact .lead.live { stroke: var(--current); }
 .ladder .contact .label { font-weight: 700; font-size: 12px; fill: var(--ink); }
+.ladder .contact .cmp-val { font-weight: 800; font-size: 13px; fill: var(--contact-deep); font-variant-numeric: tabular-nums; }
+.ladder .contact.conducting .cmp-val { fill: var(--current-deep); }
+/* the live reading floats above the chip while a test runs */
+.ladder .contact .cmp-read { font-weight: 700; font-size: 10px; fill: var(--muted, #5b6573); font-variant-numeric: tabular-nums; }
 
 /* coil chips by kind */
 .ladder .coil { --c: var(--coil); --cd: var(--coil-deep); --ct: var(--coil-tint); }
@@ -955,3 +959,51 @@ kbd {
 .scene .tall .so-box { fill: #b07a42; stroke: #6e4a24; }
 .scene .tall .so-tape { stroke: #8a5c2c; }
 .scene .tall .so-shadow { transform: translate(3px, 3px); opacity: .35; }
+
+/* compressor */
+.scene .cp-unit { font-size: 6px; fill: #5b656f; font-weight: 700; }
+.scene .cp-lcd { font: 700 10px ui-monospace, monospace; fill: #7cf0a4; }
+.scene .cp-lcd.bad { fill: #ff6b5b; }
+.scene .cp-wire { fill: none; stroke: #2f3b46; stroke-width: 1.6; }
+.scene .cp-wire.cut { stroke: #8a96a2; stroke-dasharray: 3 2; }
+.scene .cp-spark { fill: none; stroke: #ffb020; stroke-width: 1.6; opacity: 0; }
+.scene .cp-spark.on { opacity: 1; animation: cp-blink .4s steps(2) infinite; }
+.scene .cp-steam { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; opacity: 0; }
+.scene .cp-steam.on { opacity: .9; animation: cp-blink .25s steps(2) infinite; }
+.scene .cp-puff { fill: #fff; opacity: 0; }
+.scene .cp-puffs.on .cp-puff { animation: cp-puff 1.2s ease-out infinite; }
+.scene .cp-puffs.on.heavy .cp-puff { animation-duration: .45s; }
+.scene .cp-puff.p1 { animation-delay: .15s !important; }
+.scene .cp-puff.p2 { animation-delay: .3s !important; }
+@keyframes cp-puff { 0% { opacity: .9; transform: translateX(0); } 100% { opacity: 0; transform: translateX(10px); } }
+@keyframes cp-blink { 50% { opacity: .2; } }
+.ladder .demo-slider, .demo-slider { display: flex; flex-direction: column; gap: 4px; font-weight: 700; font-size: 14px; min-width: 150px; }
+.demo-slider input { width: 100%; accent-color: var(--current); }
+
+/* "new block unlocked" card */
+.unlock-wrap { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; }
+.unlock-scrim { position: absolute; inset: 0; background: rgba(15, 23, 35, .55); animation: unlock-fade .25s ease-out; }
+.unlock-card {
+  position: relative; overflow: hidden; width: min(400px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto;
+  background: var(--paper, #fff); border-radius: 18px; padding: 22px 20px 18px; text-align: center;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .3); animation: unlock-pop .45s cubic-bezier(.2, 1.4, .4, 1);
+}
+.unlock-rays {
+  position: absolute; left: 50%; top: -160px; width: 360px; height: 360px; margin-left: -180px; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 176, 32, .16) 0 10deg, transparent 10deg 24deg);
+  border-radius: 50%; animation: unlock-spin 14s linear infinite;
+  -webkit-mask: radial-gradient(circle, #000 30%, transparent 70%); mask: radial-gradient(circle, #000 30%, transparent 70%);
+}
+.unlock-badge {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; margin: 0 0 10px; padding: 5px 12px;
+  border-radius: 999px; background: #fff3d6; color: #8a5a00; font-weight: 800; font-size: 13px;
+}
+.unlock-block { position: relative; }
+.unlock-block h2 { margin: 4px 0 8px; font-size: 22px; }
+.unlock-block p { margin: 8px 0 14px; color: var(--ink); line-height: 1.4; }
+.unlock-block .demo { justify-content: center; }
+.unlock-go { position: relative; width: 100%; }
+@keyframes unlock-pop { 0% { transform: scale(.7) translateY(20px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes unlock-fade { from { opacity: 0; } }
+@keyframes unlock-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .unlock-card, .unlock-rays, .unlock-scrim { animation: none; } }

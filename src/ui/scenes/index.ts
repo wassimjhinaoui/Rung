@@ -9,6 +9,7 @@ import { mixerScene } from './mixer';
 import { starterScene } from './starter';
 import { sumpScene } from './sump';
 import { sorterScene } from './sorter';
+import { compressorScene } from './compressor';
 
 export type { Scene } from './svg';
 
@@ -22,4 +23,5 @@ export const SCENES: Record<LevelId, (host: HTMLElement, label: Label, aria: str
   starter: starterScene,
   sump: sumpScene,
   sorter: sorterScene,
+  compressor: compressorScene,
 };

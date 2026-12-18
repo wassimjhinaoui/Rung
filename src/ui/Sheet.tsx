@@ -67,7 +67,7 @@ function CodeSheet({ title, code }: { title: string; code: string }) {
   );
 }
 
-const GROUP_ORDER: SignalGroup[] = ['input', 'output', 'relay', 'timer', 'counter'];
+const GROUP_ORDER: SignalGroup[] = ['analog', 'input', 'output', 'relay', 'timer', 'counter'];
 
 function Frame({ title, children, onRemove, removeLabel }: {
   title: string; children: ComponentChildren; onRemove?: () => void; removeLabel: string;
@@ -103,6 +103,14 @@ function KindIcon({ kind }: { kind: ContactKind | CoilKind }) {
     rise: 'M0 14H14M26 14H40M14 4V24M26 4V24M20 20V8M17 11L20 8L23 11',
   };
   if (d[kind]) return <svg viewBox="0 0 40 28" aria-hidden="true"><path d={d[kind]} /></svg>;
+  if (kind === 'gt' || kind === 'lt') {
+    return (
+      <svg viewBox="0 0 40 28" aria-hidden="true">
+        <path d="M0 14H10M30 14H40" /><rect x="10" y="4" width="20" height="20" rx="3" />
+        <text x="20" y="19" text-anchor="middle">{kind === 'gt' ? '>' : '<'}</text>
+      </svg>
+    );
+  }
   const letter = ({ out: '', set: 'S', reset: 'R', ton: 'T', tof: 'F', ctu: 'C' } as Record<string, string>)[kind];
   const box = kind === 'ton' || kind === 'tof' || kind === 'ctu';
   return (
@@ -130,15 +138,20 @@ function SigButton({ id, group, current, help, onPick, first }: {
 
 function ContactSheet({ req }: { req: Req<Contact> }) {
   const lv = level.peek();
-  const kinds: ContactKind[] = sandbox.value ? ['no', 'nc', 'rise'] : contactKindsFor(lv.id);
+  const analog = lv.machine.analog ?? [];
+  const kinds: ContactKind[] = sandbox.value ? ['no', 'nc', 'rise', ...(analog.length ? ['gt', 'lt'] as ContactKind[] : [])] : contactKindsFor(lv.id);
   const [kind, setKind] = useState<ContactKind>(req.current?.kind ?? 'no');
-  const sigs = signalsFor(lv);
-  const pick = (sig: SignalId) => { closeSheet(); req.onPick({ sig, kind }); };
+  const cmp = kind === 'gt' || kind === 'lt';
+  const a = analog[0];
+  const [limit, setLimit] = useState(req.current?.value ?? (a ? Math.round((a.min + a.max) / 2) : 0));
+  const bump = (d: number) => a && setLimit(Math.max(a.min, Math.min(a.max, Math.round((limit + d * a.step) * 100) / 100)));
+  const sigs = signalsFor(lv).filter((s) => (s.group === 'analog') === cmp);
+  const pick = (sig: SignalId) => { closeSheet(); req.onPick(cmp ? { sig, kind, value: limit } : { sig, kind }); };
   let first = true;
   return (
     <Frame title={req.title} onRemove={req.onRemove} removeLabel={t('ui.removeContact')}>
       {kinds.length > 1 && (
-        <div class="kind" role="radiogroup" aria-label={t('ui.coilType')} style={{ '--n': kinds.length }}>
+        <div class="kind" role="radiogroup" aria-label={t('ui.coilType')} style={{ '--n': Math.min(kinds.length, 3) }}>
           {kinds.map((k) => (
             <button key={k} role="radio" aria-checked={kind === k} class={kind === k ? 'on' : ''} onClick={() => setKind(k)}>
               <KindIcon kind={k} />
@@ -148,6 +161,14 @@ function ContactSheet({ req }: { req: Req<Contact> }) {
         </div>
       )}
       <p class="kind-help">{t(`contactHelp.${kind}`)}</p>
+      {cmp && a && (
+        <div class="stepper">
+          <span>{t('ui.limit')}</span>
+          <button class="icon-btn" aria-label="−" onClick={() => bump(-1)}><Minus size={18} /></button>
+          <output>{kind === 'gt' ? '>' : '<'} {limit} {a.unit}</output>
+          <button class="icon-btn" aria-label="+" onClick={() => bump(1)}><Plus size={18} /></button>
+        </div>
+      )}
       <CoachSheetNote />
       <div class="sigs">
         {GROUP_ORDER.map((g) => {

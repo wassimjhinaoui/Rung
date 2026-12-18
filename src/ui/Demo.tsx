@@ -8,7 +8,8 @@ import type { Live } from '../state';
 import { t } from '../i18n';
 import { RAIL_L, RH, Rung, type Layout } from './Ladder';
 
-interface Spec { rungs: string[]; inputs: string[]; flash?: string }
+/** num: an analog input worked by a slider, for compare blocks */
+interface Spec { rungs: string[]; inputs: string[]; flash?: string; num?: { id: string; min: number; max: number } }
 
 const SPECS: Record<BlockId, Spec> = {
   contact: { rungs: ['LAMP = A & B'], inputs: ['A', 'B'] },
@@ -21,6 +22,7 @@ const SPECS: Record<BlockId, Spec> = {
   timer: { rungs: ['TON T1 2 = A', 'LAMP = T1'], inputs: ['A'] },
   counter: { rungs: ['CTU C1 3 = A', 'LAMP = C1', 'R C1 = B'], inputs: ['A', 'B'] },
   offdelay: { rungs: ['TOF T1 2 = A', 'LAMP = T1'], inputs: ['A'] },
+  compare: { rungs: ['LAMP = A>6'], inputs: [], num: { id: 'A', min: 0, max: 10 } },
 };
 
 const DT = 0.05;
@@ -55,6 +57,7 @@ export function BlockDemo({ b }: { b: BlockId }) {
   const ids = [...new Set(program.flatMap((r) => [r.coil.target, ...r.rows.flat().map((c) => c.sig), ...r.series.map((c) => c.sig)]))];
   const plc = useRef<Plc>(newPlc(ids));
   const held = useRef<Record<string, boolean>>({});
+  const num = useRef<Record<string, number>>(spec.num ? { [spec.num.id]: 3 } : {});
   const flashAt = useRef(0);
   const [, setTick] = useState(0);
   const [down, setDown] = useState<Record<string, boolean>>({});
@@ -62,11 +65,11 @@ export function BlockDemo({ b }: { b: BlockId }) {
   useEffect(() => {
     let last = '';
     const id = setInterval(() => {
-      const next = scan(program, plc.current, held.current, DT);
+      const next = scan(program, plc.current, held.current, DT, num.current);
       if (spec.flash && next.sig[spec.flash] && !plc.current.sig[spec.flash]) flashAt.current = performance.now();
       plc.current = next;
       // only re-render when something visible changed
-      const key = JSON.stringify([next.sig, next.acc, next.count]);
+      const key = JSON.stringify([next.sig, next.acc, next.count, next.num]);
       const flashing = spec.flash && performance.now() - flashAt.current < FLASH_MS;
       if (key !== last || flashing) { last = flashing ? '' : key; setTick((n) => n + 1); }
     }, DT * 1000);
@@ -82,7 +85,7 @@ export function BlockDemo({ b }: { b: BlockId }) {
   const p = plc.current;
   const sig = { ...p.sig };
   if (spec.flash && performance.now() - flashAt.current < FLASH_MS) sig[spec.flash] = true;
-  const lv: Live = { sig, prev: p.prev, acc: p.acc, count: p.count };
+  const lv: Live = { sig, prev: p.prev, acc: p.acc, count: p.count, num: p.num };
 
   const layouts = program.map(demoLayout);
   const width = Math.max(...layouts.map((l) => l.needed));
@@ -105,6 +108,13 @@ export function BlockDemo({ b }: { b: BlockId }) {
         ))}
       </svg>
       <div class="demo-inputs">
+        {spec.num && (
+          <label class="demo-slider">
+            <span>{spec.num.id} = {num.current[spec.num.id]}</span>
+            <input type="range" min={spec.num.min} max={spec.num.max} step={0.5} value={num.current[spec.num.id]}
+              onInput={(e) => { num.current = { ...num.current, [spec.num!.id]: Number((e.target as HTMLInputElement).value) }; setTick((n) => n + 1); }} />
+          </label>
+        )}
         {spec.inputs.map((id) => {
           const hold = (v: boolean) => (e: Event) => { e.preventDefault(); press(id, v); };
           return (

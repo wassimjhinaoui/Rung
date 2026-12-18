@@ -4,7 +4,7 @@ import type { Challenge } from './share';
 import { computed, effect, signal } from '@preact/signals';
 import type { Contact, Program, Signals } from './sim/ladder';
 import type { Frame } from './sim/machine';
-import { LEVELS, levelById, type LevelId } from './sim/levels';
+import { LEVELS, levelById, type BlockId, type LevelId } from './sim/levels';
 
 export interface LevelSave {
   goal: number;
@@ -39,6 +39,8 @@ export interface Save {
   challenge?: Challenge;
   /** free-play ladders, one per machine, kept apart from the level ladders */
   sandbox?: Partial<Record<LevelId, LevelSave>>;
+  /** blocks whose "new block unlocked" card the player has seen */
+  seenBlocks?: BlockId[];
 }
 
 const KEY = 'rung.save.v2';
@@ -57,8 +59,9 @@ export const freshSave = (): Save => ({
   disasters: [],
   achievements: [],
   settings: { speed: 1, sound: true, haptics: true, stats: true },
-  migrations: ['garageHold'],
+  migrations: ['garageHold', 'seenBlocks'],
   coach: 0,
+  seenBlocks: [],
 });
 
 /** Level 1 gained an easier first goal. Shift old garage progress past it;
@@ -73,6 +76,18 @@ function addGarageHold(s: Save) {
   g.goal += 1;
   g.unlocked += 1;
   s.coach = 99;
+}
+
+/** The "new block unlocked" card came later. Players should not get cards for
+ *  blocks from goals they have already passed. */
+function seedSeenBlocks(s: Save) {
+  if (s.migrations.includes('seenBlocks')) return;
+  s.migrations.push('seenBlocks');
+  const seen = new Set(s.seenBlocks ?? []);
+  for (const l of LEVELS) {
+    l.goals.forEach((g, i) => { if ((s.levels[l.id]?.stars[i] ?? 0) > 0) g.introduces?.forEach((b) => seen.add(b)); });
+  }
+  s.seenBlocks = [...seen];
 }
 
 /** Levels added after a player finished the game would stay locked, since
@@ -117,12 +132,13 @@ function load(): Save {
           migrations: s.migrations ?? [], coach: s.coach ?? 0,
         };
         addGarageHold(merged);
+        seedSeenBlocks(merged);
         unlockAfterCompleted(merged);
         return merged;
       }
     }
     const old = localStorage.getItem(OLD_KEY);
-    if (old) { const m = migrateV1(JSON.parse(old)); m.migrations = []; addGarageHold(m); return m; }
+    if (old) { const m = migrateV1(JSON.parse(old)); m.migrations = []; addGarageHold(m); seedSeenBlocks(m); return m; }
   } catch { /* damaged save: start over */ }
   return freshSave();
 }
@@ -172,7 +188,7 @@ export const mode = signal<Mode>('edit');
 /** what the machine shows right now */
 export const frame = signal<Frame | null>(null);
 /** what the ladder highlights; only set when something changes, null while editing */
-export interface Live { sig: Signals; prev: Signals; acc: Record<string, number>; count: Record<string, number> }
+export interface Live { sig: Signals; prev: Signals; acc: Record<string, number>; count: Record<string, number>; num?: Record<string, number> }
 export const live = signal<Live | null>(null);
 export const failKind = signal<string | null>(null);
 

@@ -10,9 +10,10 @@ import { mixer, MIX_SCENARIOS as X } from './mixer';
 import { starter, STAR_SCENARIOS as Y } from './starter';
 import { sump, SUMP_SCENARIOS as Z } from './sump';
 import { sorter, SORT_SCENARIOS as Q } from './sorter';
+import { compressor, COMP_SCENARIOS as A } from './compressor';
 
-export type LevelId = 'garage' | 'tank' | 'crossing' | 'packer' | 'carwash' | 'mixer' | 'starter' | 'sump' | 'sorter';
-export type BlockId = 'contact' | 'nc' | 'coil' | 'branch' | 'latch' | 'relay' | 'timer' | 'rise' | 'counter' | 'offdelay';
+export type LevelId = 'garage' | 'tank' | 'crossing' | 'packer' | 'carwash' | 'mixer' | 'starter' | 'sump' | 'sorter' | 'compressor';
+export type BlockId = 'contact' | 'nc' | 'coil' | 'branch' | 'latch' | 'relay' | 'timer' | 'rise' | 'counter' | 'offdelay' | 'compare';
 
 export interface Goal {
   id: string;
@@ -151,6 +152,18 @@ export const LEVELS: Level[] = [
       { id: 'stuck', scenarios: [Q.mixed, Q.stall], par: 9 },
     ],
   },
+  {
+    id: 'compressor',
+    machine: compressor,
+    teaches: ['compare'],
+    relays: ['M1', 'M2'], timers: ['T1'], counters: [],
+    start: [out('COMP'), out('FAULT')],
+    goals: [
+      { id: 'air', scenarios: [A.steady], par: 1, introduces: ['compare'] },
+      { id: 'rest', scenarios: [A.cycles, A.busy], par: 2 },
+      { id: 'wire', scenarios: [A.busy, A.wire], par: 5 },
+    ],
+  },
 ];
 
 export const levelById = (id: LevelId) => LEVELS.find((l) => l.id === id)!;
@@ -172,6 +185,7 @@ export function contactKindsFor(id: LevelId): ContactKind[] {
   const k: ContactKind[] = ['no'];
   if (b.has('nc')) k.push('nc');
   if (b.has('rise')) k.push('rise');
+  if (b.has('compare')) k.push('gt', 'lt');
   return k;
 }
 
@@ -185,11 +199,12 @@ export function coilKindsFor(id: LevelId): CoilKind[] {
   return k;
 }
 
-export type SignalGroup = 'input' | 'output' | 'relay' | 'timer' | 'counter';
+export type SignalGroup = 'analog' | 'input' | 'output' | 'relay' | 'timer' | 'counter';
 
 /** every signal the PLC knows in a level, with its group */
 export function signalsFor(l: Level): { id: SignalId; group: SignalGroup }[] {
   return [
+    ...(l.machine.analog ?? []).map((a) => ({ id: a.id, group: 'analog' as const })),
     ...l.machine.inputs.map((id) => ({ id, group: 'input' as const })),
     ...l.machine.outputs.map((id) => ({ id, group: 'output' as const })),
     ...l.relays.map((id) => ({ id, group: 'relay' as const })),
@@ -207,6 +222,7 @@ export const DISASTERS: Record<LevelId, string[]> = {
   mixer: ['unasked', 'overflow', 'notFull', 'unmixed', 'dryRun', 'drainFill', 'stuck', 'extraBatch'],
   sump: ['flood', 'dryRun', 'twoPumps', 'sameOne', 'deadPump', 'overwhelmed'],
   sorter: ['missed', 'jam', 'idle', 'wrongBox', 'noAlarm', 'falseAlarm'],
+  compressor: ['lowAir', 'overPressure', 'shortCycle', 'noFault', 'blindRun', 'falseFault'],
   starter: ['unasked', 'noStart', 'noHold', 'noStar', 'noStop', 'short', 'gapShort', 'jolt', 'stuckStar', 'overload', 'autoRestart'],
   carwash: ['noSoap', 'soapLong', 'noRinse', 'rinseLong', 'wet', 'dryLong', 'emptyBay', 'flicker'],
 };

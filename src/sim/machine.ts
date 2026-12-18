@@ -1,5 +1,5 @@
 // What every machine provides, and the generic scenario runner / grader.
-import { newPlc, scan, type Plc, type Program, type SignalId, type Signals } from './ladder';
+import { newPlc, scan, type Nums, type Plc, type Program, type SignalId, type Signals } from './ladder';
 
 export const DT = 1 / 60;
 
@@ -31,6 +31,10 @@ export interface Machine<W = any, Ext = any, Start = any, Expect = any> {
   init(sc: Scenario<Ext, Start, Expect>): W;
   /** input signal values the PLC sees */
   sense(w: W, ext: Ext): Signals;
+  /** analog inputs, for machines with compare blocks: id, range and unit for the editor */
+  analog?: { id: SignalId; min: number; max: number; step: number; unit: string }[];
+  /** analog input values the PLC sees */
+  senseNum?(w: W, ext: Ext): Nums;
   /** move the world one tick with the PLC outputs; return a failure code if something broke */
   act(w: W, out: Signals, ext: Ext, dt: number, sc: Scenario<Ext, Start, Expect>): string | null;
   /** final check once the scenario time is up */
@@ -46,6 +50,7 @@ export interface Frame {
   prev: Signals;
   acc: Record<string, number>;
   count: Record<string, number>;
+  num: Nums;
 }
 
 export interface Result {
@@ -56,19 +61,19 @@ export interface Result {
 }
 
 const snap = (t: number, view: unknown, p: Plc): Frame =>
-  ({ t, view, sig: p.sig, prev: p.prev, acc: p.acc, count: p.count });
+  ({ t, view, sig: p.sig, prev: p.prev, acc: p.acc, count: p.count, num: p.num });
 
 export function runScenario(m: Machine, program: Program, sc: Scenario, signals: SignalId[]): Result {
   const w = m.init(sc);
   let plc = newPlc(signals);
   const ext0 = sc.ext(0);
-  plc = { ...plc, sig: { ...plc.sig, ...m.sense(w, ext0) } };
+  plc = { ...plc, sig: { ...plc.sig, ...m.sense(w, ext0) }, num: m.senseNum?.(w, ext0) ?? {} };
   const frames: Frame[] = [snap(0, m.view(w, ext0), plc)];
   const steps = Math.round(sc.duration / DT);
   for (let i = 0; i < steps; i++) {
     const t = i * DT;
     const ext = sc.ext(t);
-    plc = scan(program, plc, m.sense(w, ext), DT);
+    plc = scan(program, plc, m.sense(w, ext), DT, m.senseNum?.(w, ext) ?? {});
     const fail = m.act(w, plc.sig, ext, DT, sc);
     frames.push(snap(t + DT, m.view(w, ext), plc));
     if (fail) return { scenario: sc, frames, fail, failAt: t + DT };

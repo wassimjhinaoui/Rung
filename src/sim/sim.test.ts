@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countContacts, evalRung, newPlc, parseRung, scan, type Program } from './ladder';
+import { contactToken, countContacts, evalRung, newPlc, parseRung, scan, type Program } from './ladder';
 import { DT, frameIndex, runScenario } from './machine';
 import { LEVELS, DISASTERS, signalsFor, type LevelId } from './levels';
 import { FIXES } from './hints';
@@ -68,6 +68,11 @@ const REF: Record<LevelId, Program[]> = {
     prog('S M1 = P1', 'R M1 = P2', 'S P1 = (!M1 | F2) & HI & !F1 & !P2', 'S P2 = (M1 | F1) & HI & !F2 & !P1', 'R P1 = !LO', 'R P2 = !LO'),
     prog('S M1 = P1', 'R M1 = P2', 'S P1 = (!M1 | F2) & HI & !F1 & !P2', 'S P2 = (M1 | F1) & HI & !F2 & !P1',
       'S P1 = HIHI & !F1', 'S P2 = HIHI & !F2', 'R P1 = !LO', 'R P2 = !LO'),
+  ],
+  compressor: [
+    prog('COMP = P<7'),
+    prog('S COMP = P<6', 'R COMP = P>8'),
+    prog('FAULT = P<0', 'S COMP = P<6 & !FAULT', 'R COMP = (P>8 | FAULT)'),
   ],
   sorter: [
     prog('S PUSH = EYE', 'R PUSH = OUT', 'BELT = IN'),
@@ -199,6 +204,18 @@ describe('typical mistakes fail visibly', () => {
   it('mixer: one batch is not three', () => has('mixer', 2, REF.mixer[1], 'stuck'));
 
   it('sump: no pump floods', () => has('sump', 0, prog('P1 = '), 'flood'));
+  it('compressor: no compressor, no air', () => has('compressor', 0, prog('COMP = '), 'lowAir'));
+  it('compressor: always on blows the valve', () => has('compressor', 0, prog('COMP = P>0'), 'overPressure'));
+  it('compressor: one limit short-cycles', () => has('compressor', 1, REF.compressor[0], 'shortCycle'));
+  it('compressor: no fault lamp on a broken wire', () => has('compressor', 2, REF.compressor[1], 'noFault'));
+  it('compressor: a fault lamp alone runs blind', () => has('compressor', 2, prog('FAULT = P<0', 'S COMP = P<6', 'R COMP = P>8'), 'blindRun'));
+  it('compressor: a fault lamp on a normal reading is false', () => has('compressor', 2, prog('FAULT = P<7', 'S COMP = P<6', 'R COMP = P>8'), 'falseFault'));
+  it('compare contacts read the analog value', () => {
+    const r = parseRung('LAMP = A>6 & B<2');
+    expect(evalRung(r, {}, {}, { A: 7, B: 1 })).toBe(true);
+    expect(evalRung(r, {}, {}, { A: 6, B: 1 })).toBe(false);
+    expect(evalRung(r, {}, {}, { A: 7, B: 2 })).toBe(false);
+  });
   it('sorter: a belt that never runs sits idle', () => has('sorter', 0, prog('BELT = '), 'idle'));
   it('sorter: no pusher lets a tall box by', () => has('sorter', 0, prog('BELT = !PUSH'), 'missed'));
   it('sorter: a belt that keeps running jams the rod', () => has('sorter', 0, prog('S PUSH = EYE', 'R PUSH = OUT', 'BELT = !OUT'), 'jam'));
@@ -260,7 +277,7 @@ describe('hint diagrams', () => {
         }
         const parts = fix.rungs.map(parseRung).flatMap((r) => [
           `coil:${r.coil.kind}`,
-          ...[...r.rows.flat(), ...r.series].map((c) => (c.kind === 'nc' ? '!' : c.kind === 'rise' ? '^' : '') + c.sig),
+          ...[...r.rows.flat(), ...r.series].map(contactToken),
         ]);
         expect(fix.mark.length, `${l.id}:${code} marks something`).toBeGreaterThan(0);
         for (const m of fix.mark) expect(parts, `${l.id}:${code} mark ${m}`).toContain(m);
@@ -319,5 +336,14 @@ describe('challenge links', () => {
     expect(decodeChallenge('#c=nowhere.0.3')).toBeNull();
     expect(decodeChallenge('#c=garage.0.0')).toBeNull();
     expect(decodeChallenge('#c=garage.0.3<script>')).toBeNull();
+  });
+});
+
+describe('ladder links with compare contacts', () => {
+  it('round-trips a compare and rejects one on a non-analog signal', async () => {
+    const { encode, decode } = await import('../share');
+    const p = prog('FAULT = P<0', 'S COMP = P<6.5 & !FAULT', 'R COMP = (P>8 | FAULT)');
+    expect(decode(encode('compressor', p))?.program).toEqual(p);
+    expect(decode('#l=compressor&p=' + encodeURIComponent('out:COMP:=COMP>3='))).toBeNull();
   });
 });
