@@ -6,11 +6,12 @@ import { decode, decodeChallenge } from '../share';
 import { LEVELS, levelIndex } from '../sim/levels';
 import { openLevel, takeChallenge } from '../runner';
 import { Game } from './Game';
-import { Levels, Manual, Menu, Settings } from './Screens';
+import { Levels, Manual, Menu, Sandbox, Settings } from './Screens';
 
 export function App() {
   useEffect(() => {
     // a shared ladder in the link: ask before replacing anything
+    if (document.documentElement.classList.contains('capture')) return;
     const shared = decode(location.hash);
     const ch = decodeChallenge(location.hash);
     history.replaceState(null, '', location.pathname + location.search);
@@ -48,6 +49,7 @@ export function App() {
       {s === 'levels' && <Levels />}
       {s === 'manual' && <Manual />}
       {s === 'settings' && <Settings />}
+      {s === 'sandbox' && <Sandbox />}
       {s === 'game' && <Game />}
       <Toasts />
       <ConfirmDialog />

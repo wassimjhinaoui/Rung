@@ -1,13 +1,13 @@
 // Menu, level map, manual and settings.
 import type { ComponentChildren } from 'preact';
 import {
-  BookOpen, Check, CircleHelp, ChevronLeft, ChevronRight, ListOrdered, Lock, Map as MapIcon, Settings as Cog, Skull, Trophy,
+  BookOpen, Check, CircleHelp, FlaskConical, ChevronLeft, ChevronRight, ListOrdered, Lock, Map as MapIcon, Settings as Cog, Skull, Trophy,
 } from 'lucide-preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ALL_BLOCKS, DISASTERS, LEVELS, levelIndex, levelTeaching, signalsFor, type BlockId, type LevelId } from '../sim/levels';
 import { confirmAsk, freshSave, manualTab, save, screen, updateSave, type ManualTab, type Speed } from '../state';
 import { dict, lang, setLang, sigText, t, type Lang } from '../i18n';
-import { openLevel } from '../runner';
+import { openLevel, openSandbox } from '../runner';
 import { play } from '../feedback';
 import { Progress, StarRow } from './bits';
 import { BlockDemo } from './Demo';
@@ -75,6 +75,7 @@ export function Menu() {
         <MenuLink icon={<MapIcon size={20} />} label={t('ui.levels')} onClick={() => { screen.value = 'levels'; }} />
         <MenuLink icon={<BookOpen size={20} />} label={t('ui.manual')} onClick={() => { screen.value = 'manual'; }}
           meta={save.value.disasters.length ? `${t('ui.manualTabs.disasters')}: ${save.value.disasters.length}` : undefined} />
+        <MenuLink icon={<FlaskConical size={20} />} label={t('ui.sandbox')} onClick={() => { screen.value = 'sandbox'; }} />
         <MenuLink icon={<Cog size={20} />} label={t('ui.settings')} onClick={() => { screen.value = 'settings'; }} />
       </nav>
     </div>
@@ -124,6 +125,29 @@ function LangSwitch() {
 }
 
 // ---------- level map ----------
+/** free play: pick any machine, every block is there, no goals */
+export function Sandbox() {
+  return (
+    <Page title={t('ui.sandbox')}>
+      <p class="sandbox-intro">{t('ui.sandboxIntro')}</p>
+      <ul class="sandbox-list">
+        {LEVELS.map((l) => {
+          const d = dict.value.levels[l.id];
+          return (
+            <li key={l.id}>
+              <button class="sandbox-card" onClick={() => { play('tap'); openSandbox(l.id); }}>
+                <MachinePicture id={l.id} />
+                <span class="sandbox-name">{d.name}</span>
+                <span class="sandbox-blurb">{d.blurb}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </Page>
+  );
+}
+
 export function Levels() {
   return (
     <Page title={t('ui.levels')}>

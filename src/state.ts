@@ -37,6 +37,8 @@ export interface Save {
   coach: number;
   /** a friend's challenge taken from a link: solve this goal in n contacts or fewer */
   challenge?: Challenge;
+  /** free-play ladders, one per machine, kept apart from the level ladders */
+  sandbox?: Partial<Record<LevelId, LevelSave>>;
 }
 
 const KEY = 'rung.save.v2';
@@ -135,16 +137,30 @@ export function updateSave(fn: (s: Save) => void) {
   save.value = next;
 }
 
-export const level = computed(() => levelById(save.value.current));
-export const levelSave = computed(() => save.value.levels[save.value.current]);
-export const goal = computed(() => level.value.goals[levelSave.value.goal]);
+/** free play: any machine, every block, no goals or tests */
+export const sandbox = signal(false);
+const SANDBOX_SIGNALS = { relays: ['M1', 'M2', 'M3', 'M4'], timers: ['T1', 'T2', 'T3', 'T4'], counters: ['C1', 'C2'] };
+const sandboxFresh = freshLevel;
+
+export const level = computed(() => {
+  const l = levelById(save.value.current);
+  return sandbox.value ? { ...l, ...SANDBOX_SIGNALS } : l;
+});
+export const levelSave = computed(() => (sandbox.value
+  ? save.value.sandbox?.[save.value.current] ?? sandboxFresh(save.value.current)
+  : save.value.levels[save.value.current]));
+export const goal = computed(() => level.value.goals[sandbox.value ? 0 : levelSave.value.goal]);
 
 export function updateLevel(fn: (l: LevelSave) => void) {
-  updateSave((s) => fn(s.levels[s.current]));
+  updateSave((s) => {
+    if (!sandbox.peek()) return fn(s.levels[s.current]);
+    s.sandbox ??= {};
+    fn((s.sandbox[s.current] ??= sandboxFresh(s.current)));
+  });
 }
 
 // ---------- screens ----------
-export type Screen = 'menu' | 'levels' | 'manual' | 'settings' | 'game';
+export type Screen = 'menu' | 'levels' | 'manual' | 'settings' | 'game' | 'sandbox';
 export const screen = signal<Screen>('menu');
 export type ManualTab = 'blocks' | 'machines' | 'disasters' | 'achievements';
 export const manualTab = signal<ManualTab>('blocks');
@@ -166,19 +182,21 @@ export const caption = signal<Caption | null>(null);
 export const runIndex = signal(-1);
 
 /** earlier versions of each level's ladder, newest last; lives for the session */
-export const undoStack = signal<Partial<Record<LevelId, Program[]>>>({});
+export const undoStack = signal<Record<string, Program[]>>({});
+/** undo history is kept per ladder: each level, and each machine's sandbox */
+export const undoKey = () => (sandbox.value ? 'sandbox:' : '') + save.value.current;
 const UNDO_MAX = 40;
 
 /** remember the ladder as it is now, before a change */
 export function rememberLadder() {
-  const id = save.peek().current;
-  const now = JSON.parse(JSON.stringify(save.peek().levels[id].program)) as Program;
+  const id = undoKey();
+  const now = JSON.parse(JSON.stringify(levelSave.peek().program)) as Program;
   const list = [...(undoStack.peek()[id] ?? []), now].slice(-UNDO_MAX);
   undoStack.value = { ...undoStack.peek(), [id]: list };
 }
 
 export function undoLadder() {
-  const id = save.peek().current;
+  const id = undoKey();
   const list = undoStack.peek()[id] ?? [];
   if (!list.length) return;
   const prev = list[list.length - 1];

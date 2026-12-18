@@ -1,12 +1,12 @@
 // Plays test scenarios, runs test drive, and hands out progress.
 // Writes signals only; the scene and ladder react to them.
 import { batch } from '@preact/signals';
-import { countContacts, newPlc, scan } from './sim/ladder';
+import { countContacts, newPlc, scan, type Program } from './sim/ladder';
 import { DT, runScenario, type Frame, type Result } from './sim/machine';
 import { DISASTERS, LEVELS, levelIndex, signalsFor, stars, type LevelId } from './sim/levels';
 import {
   caption, rememberLadder, runIndex, driveInput, driveResets, failKind, frame, freshLevel, goal, level, levelSave, live, mode, result, save,
-  screen, toast, updateLevel, updateSave, type Live,
+  sandbox, screen, toast, updateLevel, updateSave, type Live,
 } from './state';
 import { dict, t } from './i18n';
 import { play as sfx } from './feedback';
@@ -272,6 +272,7 @@ export function openLevel(id: LevelId) {
     if (!s.seen.includes(id)) s.seen.push(id);
   });
   batch(() => {
+    sandbox.value = false;
     result.value = null;
     screen.value = 'game';
   });
@@ -293,7 +294,23 @@ export function leaveGame(to: 'menu' | 'levels' | 'manual' = 'menu') {
   stopRun();
   stopDrive();
   result.value = null;
+  if (sandbox.peek()) { sandbox.value = false; screen.value = to === 'levels' ? 'sandbox' : to; return; }
   screen.value = to;
+}
+
+/** free play on any machine: every block, no goals, drive it yourself */
+export function openSandbox(id: LevelId) {
+  stopRun();
+  stopDrive();
+  updateSave((s) => { s.current = id; });
+  batch(() => {
+    sandbox.value = true;
+    result.value = null;
+    mode.value = 'edit';
+    screen.value = 'game';
+  });
+  resetScene();
+  track('sandbox', { level: id });
 }
 
 export function clearLadder() {
@@ -352,7 +369,7 @@ export function startDrive() {
       acc -= DT;
       tt += DT;
       e = ext(inp, DT);
-      plc = scan(save.peek().levels[l.id].program, plc, m.sense(w, e), DT);
+      plc = scan(levelSave.peek().program, plc, m.sense(w, e), DT);
       const f = m.act(w, plc.sig, e, DT, sc);
       if (f) {
         broken = true;
@@ -383,4 +400,35 @@ export function stopDrive() {
     mode.value = 'edit';
   });
   resetScene();
+}
+
+/**
+ * Dev only: show one exact moment of a run, for recording demo clips.
+ * spec: "level.goal.test.seconds", program in the share-link format.
+ */
+export function captureAt(level: LevelId, goal: number, test: number, at: number, program: Program) {
+  updateSave((s) => {
+    s.coach = 3;
+    s.settings.stats = false;
+    s.unlockedLevel = Math.max(s.unlockedLevel, levelIndex(level));
+    const ls = s.levels[level];
+    ls.unlocked = Math.max(ls.unlocked, goal);
+    ls.goal = goal;
+    ls.program = program;
+  });
+  openLevel(level);
+  const l = LEVELS[levelIndex(level)];
+  const g = l.goals[goal];
+  const r = runScenario(l.machine, program, g.scenarios[test], signalsFor(l).map((s) => s.id));
+  const i = Math.min(r.frames.length - 1, Math.round(at / DT));
+  const scen = dict.peek().levels[level].scenarios as Record<string, string>;
+  // after the game screen has mounted, which resets the scene
+  setTimeout(() => batch(() => {
+    mode.value = 'run';
+    runIndex.value = test;
+    caption.value = { label: t('ui.testOf', { n: test + 1, total: g.scenarios.length }), text: scen[r.scenario.id] };
+    failKind.value = r.fail && i === r.frames.length - 1 ? r.fail : null;
+    show(r.frames[i]);
+  }), 300);
+  return { frames: r.frames.length, fail: r.fail ?? null };
 }

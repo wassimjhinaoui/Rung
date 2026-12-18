@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { ArrowDown, ArrowUp, Check, Copy, Minus, Plus, X } from 'lucide-preact';
 import type { Coil, CoilKind, Contact, ContactKind, SignalId } from '../sim/ladder';
 import { coilKindsFor, contactKindsFor, signalsFor, type BlockId, type SignalGroup } from '../sim/levels';
-import { level } from '../state';
+import { level, sandbox } from '../state';
 import { dict, sigText, t } from '../i18n';
 import { BlockDemo } from './Demo';
 import { CoachSheetNote, coachStep } from './Coach';
@@ -130,7 +130,7 @@ function SigButton({ id, group, current, help, onPick, first }: {
 
 function ContactSheet({ req }: { req: Req<Contact> }) {
   const lv = level.peek();
-  const kinds = contactKindsFor(lv.id);
+  const kinds: ContactKind[] = sandbox.value ? ['no', 'nc', 'rise'] : contactKindsFor(lv.id);
   const [kind, setKind] = useState<ContactKind>(req.current?.kind ?? 'no');
   const sigs = signalsFor(lv);
   const pick = (sig: SignalId) => { closeSheet(); req.onPick({ sig, kind }); };
@@ -179,7 +179,7 @@ const TARGETS: Record<CoilKind, SignalGroup[]> = {
 
 function CoilSheet({ req }: { req: Req<Coil> }) {
   const lv = level.peek();
-  const kinds = coilKindsFor(lv.id);
+  const kinds: CoilKind[] = sandbox.value ? ['out', 'set', 'reset', 'ton', 'tof', 'ctu'] : coilKindsFor(lv.id);
   const [kind, setKind] = useState<CoilKind>(req.current?.kind ?? 'out');
   const secs = kind === 'ton' || kind === 'tof';
   const timed = secs || kind === 'ctu';

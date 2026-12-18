@@ -924,3 +924,23 @@ kbd {
   border: 0; background: none; color: var(--current-deep); font: 700 15px var(--font-body); cursor: pointer;
   text-decoration: underline; text-underline-offset: 3px;
 }
+/* dev-only demo recording: no motion, no toasts */
+.capture *, .capture *::before, .capture *::after { transition: none !important; animation: none !important; }
+.capture .toasts { display: none !important; }
+
+/* sandbox */
+.sandbox-intro { margin: 0 0 var(--s4); max-width: 60ch; line-height: 1.5; color: var(--ink-2); }
+.sandbox-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.sandbox-card {
+  width: 100%; display: grid; gap: 4px; padding: 0 0 var(--s3); text-align: left; overflow: hidden; cursor: pointer;
+  border-radius: var(--r-board); border: 1.5px solid var(--line); background: var(--board); box-shadow: var(--lift); color: var(--ink);
+}
+.sandbox-card .machine-pic { background: #bfe0f2; border-bottom: 1.5px solid var(--line); }
+.sandbox-card .machine-pic svg { display: block; width: 100%; height: auto; }
+.sandbox-name { padding: var(--s2) var(--s3) 0; font: 800 18px var(--font-display); }
+.sandbox-blurb { padding: 0 var(--s3); font-size: 14px; line-height: 1.4; color: var(--ink-2); }
+@media (hover: hover) { .sandbox-card:hover { border-color: var(--current); } }
+.sandbox-bar { grid-template-areas: 'back back back' 'title title title' 'text text text'; }
+/* four menu cards: two by two on phones */
+@media (max-width: 560px) { .menu-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); } .menu-link { min-height: 80px; } }
+@media (min-width: 561px) { .menu-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

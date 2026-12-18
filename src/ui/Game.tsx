@@ -3,7 +3,7 @@ import { useSignalEffect } from '@preact/signals';
 import { useEffect, useRef } from 'preact/hooks';
 import { Check, ChevronLeft, Gauge, Play, Repeat2, RotateCcw, Skull, Sparkles, Square, Swords, Wrench, X } from 'lucide-preact';
 import { signalsFor } from '../sim/levels';
-import { caption, driveInput, driveResets, failKind, frame, goal, level, levelSave, mode, result, runIndex, save } from '../state';
+import { caption, driveInput, driveResets, failKind, frame, goal, level, levelSave, mode, result, runIndex, sandbox, save } from '../state';
 import { dict, lang, sigText, t } from '../i18n';
 import {
   challengeFriend, cycleSpeed, goToGoal, leaveGame, nextGoal, nextLevel, pressDrive, resetScene, runTests, startDrive, stopDrive, stopRun,
@@ -36,6 +36,17 @@ function GoalBar() {
   const ls = levelSave.value;
   const g = dict.value.levels[lv.id];
   const goalText = (g.goals as Record<string, { title: string; text: string }>)[goal.value.id];
+  if (sandbox.value) {
+    return (
+      <header class="goalbar sandbox-bar">
+        <button class="back" aria-label={`${t('ui.sandbox')}: ${g.name}`} onClick={() => leaveGame('levels')}>
+          <ChevronLeft size={20} /><span>{t('ui.sandbox')}</span>
+        </button>
+        <h1 class="goal-title">{g.name}</h1>
+        <p class="goal-text">{t('ui.sandboxText')}</p>
+      </header>
+    );
+  }
   return (
     <header class="goalbar">
       <button class="back" aria-label={`${t('ui.levels')}: ${g.name}`} onClick={() => leaveGame('levels')}>
@@ -192,14 +203,14 @@ function Bar() {
       <button class="btn speed" aria-label={`${t('ui.speed')} ${sp}×`} title={t('ui.speed')} onClick={cycleSpeed}>
         <Gauge size={18} /><span>{sp}×</span>
       </button>
-      <button class="btn drive" disabled={m === 'run'} onClick={() => { closeSheet(); m === 'drive' ? stopDrive() : startDrive(); }}>
+      <button class={`btn drive${sandbox.value ? " primary" : ""}`} disabled={m === "run"} onClick={() => { closeSheet(); m === 'drive' ? stopDrive() : startDrive(); }}>
         <Wrench size={18} />
         {m === 'drive' ? t('ui.backToEditing') : t('ui.testDrive')}
       </button>
-      <button class={`btn primary run${m === 'run' ? ' stop' : ''}${coachStep.value === 2 ? ' coach-target' : ''}`} onClick={() => { closeSheet(); m === 'run' ? stopRun() : runTests(); }}>
+      {!sandbox.value && <button class={`btn primary run${m === 'run' ? ' stop' : ''}${coachStep.value === 2 ? ' coach-target' : ''}`} onClick={() => { closeSheet(); m === 'run' ? stopRun() : runTests(); }}>
         {m === 'run' ? <Square size={16} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
         {m === 'run' ? t('ui.stop') : t('ui.runTests')}
-      </button>
+      </button>}
     </footer>
   );
 }

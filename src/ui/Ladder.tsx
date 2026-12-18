@@ -6,7 +6,7 @@ import type { JSX } from 'preact';
 import { Code, Share2, Trash2, Undo2 } from 'lucide-preact';
 import { countContacts, rungFlow, type Coil, type Contact, type Rung as RungT } from '../sim/ladder';
 import { signalsFor, type SignalGroup } from '../sim/levels';
-import { confirmAsk, goal, level, levelSave, live, mode, rememberLadder, toast, undoLadder, undoStack, updateLevel, type Live } from '../state';
+import { confirmAsk, goal, level, levelSave, live, mode, rememberLadder, sandbox, toast, undoKey, undoLadder, undoStack, updateLevel, type Live } from '../state';
 import { sigText, t } from '../i18n';
 import { clearLadder, award } from '../runner';
 import { encode } from '../share';
@@ -184,16 +184,16 @@ export function Ladder() {
         </span>
         <span class="readout">
           {count === 1 ? t('ui.contact1') : t('ui.contacts', { n: count })}
-          <span class="par">{t('ui.best', { n: goal.value.par })}</span>
+          {!sandbox.value && <span class="par">{t('ui.best', { n: goal.value.par })}</span>}
         </span>
         {m === 'edit' && (
           <span class="head-tools">
             <button class="icon-btn" aria-label={t('ui.undo')} title={t('ui.undo')}
-              disabled={!undoStack.value[lv.id]?.length} onClick={() => { undoLadder(); play('tap'); }}>
+              disabled={!undoStack.value[undoKey()]?.length} onClick={() => { undoLadder(); play('tap'); }}>
               <Undo2 size={18} />
             </button>
             <button class="icon-btn" aria-label={t('ui.showCode')} title={t('ui.showCode')} onClick={showCode}><Code size={18} /></button>
-            <button class="icon-btn" aria-label={t('ui.share')} title={t('ui.share')} onClick={share}><Share2 size={18} /></button>
+            {!sandbox.value && <button class="icon-btn" aria-label={t('ui.share')} title={t('ui.share')} onClick={share}><Share2 size={18} /></button>}
             <button class="icon-btn" aria-label={t('ui.resetLadder')} title={t('ui.resetLadder')}
               onClick={() => { confirmAsk.value = { text: t('ui.resetLadderConfirm'), yes: t('ui.resetLadder'), danger: true, onYes: clearLadder }; }}>
               <Trash2 size={18} />
