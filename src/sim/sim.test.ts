@@ -297,3 +297,15 @@ describe('new-block chips', () => {
     }
   });
 });
+
+describe('challenge links', () => {
+  it('round-trips and rejects junk', async () => {
+    const { encodeChallenge, decodeChallenge } = await import('../share');
+    const c = { level: 'garage' as const, goal: 1, n: 3 };
+    expect(decodeChallenge(encodeChallenge(c))).toEqual(c);
+    expect(decodeChallenge('#c=garage.9.3')).toBeNull();
+    expect(decodeChallenge('#c=nowhere.0.3')).toBeNull();
+    expect(decodeChallenge('#c=garage.0.0')).toBeNull();
+    expect(decodeChallenge('#c=garage.0.3<script>')).toBeNull();
+  });
+});

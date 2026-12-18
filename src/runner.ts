@@ -11,6 +11,7 @@ import {
 import { dict, t } from './i18n';
 import { play as sfx } from './feedback';
 import { goalOpened, ran, track } from './stats';
+import { encodeChallenge, type Challenge } from './share';
 
 // ---------- what the ladder and scene show ----------
 const round = (r: Record<string, number>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Math.floor(v * 10) / 10]));
@@ -205,6 +206,14 @@ function pass() {
   sfx('pass');
   result.value = { kind: 'pass', stars: st, contacts: n, lastGoal, lastLevel, line: lines[Math.floor(Math.random() * lines.length)] };
 
+  // a friend's challenge on this goal
+  const ch = save.peek().challenge;
+  if (ch && ch.level === l.id && ch.goal === ls.goal && n <= ch.n) {
+    updateSave((s) => { delete s.challenge; });
+    toast({ title: t('ui.challengeWon'), text: t('ui.challengeWonText', { n, friend: ch.n }), icon: 'trophy' });
+    track('challengeWon', { level: l.id, goal: ls.goal, n, friend: ch.n });
+  }
+
   award('firstPass');
   if (n < g.par) award('lean');
   const after = levelSave.peek();
@@ -225,6 +234,35 @@ export function nextGoal() {
 }
 
 /** Open a level. The first visit announces the blocks it unlocks. */
+/** share "I solved this goal with n contacts, can you?" without the ladder */
+export async function challengeFriend(n: number) {
+  const l = level.peek();
+  const g = levelSave.peek().goal;
+  const d = dict.peek().levels[l.id];
+  const title = (d.goals as Record<string, { title: string }>)[l.goals[g].id].title;
+  const url = location.origin + location.pathname + encodeChallenge({ level: l.id, goal: g, n });
+  const text = t('ui.challengeText', { goal: title, level: d.name, n });
+  try {
+    if (navigator.share) await navigator.share({ title: 'Rung', text, url });
+    else { await navigator.clipboard.writeText(`${text} ${url}`); toast({ title: t('ui.shared'), text: url, icon: 'link' }); }
+    track('challenge', { level: l.id, goal: g, n });
+  } catch { /* cancelled */ }
+}
+
+/** open a friend's challenge: the goal opens even if the player has not reached it */
+export function takeChallenge(c: Challenge) {
+  updateSave((s) => {
+    s.challenge = c;
+    s.unlockedLevel = Math.max(s.unlockedLevel, levelIndex(c.level));
+    const ls = s.levels[c.level];
+    ls.unlocked = Math.max(ls.unlocked, c.goal);
+    ls.goal = c.goal;
+    ls.fails = 0;
+  });
+  track('challengeOpen', { level: c.level, goal: c.goal, n: c.n });
+  openLevel(c.level);
+}
+
 export function openLevel(id: LevelId) {
   stopRun();
   stopDrive();

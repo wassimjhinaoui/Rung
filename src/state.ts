@@ -1,5 +1,6 @@
 // All UI state lives in signals. Components read them; the game code
 // writes them. The simulator itself stays pure.
+import type { Challenge } from './share';
 import { computed, effect, signal } from '@preact/signals';
 import type { Contact, Program, Signals } from './sim/ladder';
 import type { Frame } from './sim/machine';
@@ -34,6 +35,8 @@ export interface Save {
   migrations: string[];
   /** steps of the first-time guide the player has finished */
   coach: number;
+  /** a friend's challenge taken from a link: solve this goal in n contacts or fewer */
+  challenge?: Challenge;
 }
 
 const KEY = 'rung.save.v2';

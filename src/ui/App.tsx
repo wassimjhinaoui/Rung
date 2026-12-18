@@ -2,9 +2,9 @@ import { useEffect, useRef } from 'preact/hooks';
 import { Award, Link2, Skull, Unlock } from 'lucide-preact';
 import { confirmAsk, screen, toasts, save, updateSave, toast } from '../state';
 import { dict, t } from '../i18n';
-import { decode } from '../share';
-import { levelIndex } from '../sim/levels';
-import { openLevel } from '../runner';
+import { decode, decodeChallenge } from '../share';
+import { LEVELS, levelIndex } from '../sim/levels';
+import { openLevel, takeChallenge } from '../runner';
 import { Game } from './Game';
 import { Levels, Manual, Menu, Settings } from './Screens';
 
@@ -12,7 +12,19 @@ export function App() {
   useEffect(() => {
     // a shared ladder in the link: ask before replacing anything
     const shared = decode(location.hash);
+    const ch = decodeChallenge(location.hash);
     history.replaceState(null, '', location.pathname + location.search);
+    if (ch) {
+      const d = dict.peek().levels[ch.level];
+      const lv = LEVELS[levelIndex(ch.level)];
+      const goal = (d.goals as Record<string, { title: string }>)[lv.goals[ch.goal].id].title;
+      confirmAsk.value = {
+        text: t('ui.challengeAsk', { goal, level: d.name, n: ch.n }),
+        yes: t('ui.challengeYes'),
+        onYes: () => takeChallenge(ch),
+      };
+      return;
+    }
     if (!shared) return;
     const name = dict.peek().levels[shared.level].name;
     if (levelIndex(shared.level) > save.peek().unlockedLevel) {

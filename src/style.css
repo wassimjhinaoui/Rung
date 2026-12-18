@@ -905,8 +905,8 @@ kbd {
 
 /* "New for this goal": the blocks a goal first needs, with a demo */
 .intro-chip {
-  grid-area: intro; justify-self: start; max-width: 100%;
-  display: inline-flex; align-items: center; gap: var(--s1); margin: var(--s2) 0 0; padding: 6px 12px 6px 10px;
+  max-width: 100%;
+  display: inline-flex; align-items: center; gap: var(--s1); margin: 0; padding: 6px 12px 6px 10px;
   min-height: 36px; border-radius: 999px; border: 1.5px solid var(--current); background: var(--current-tint);
   color: var(--ink); font: 700 13px/1.3 var(--font-body); text-align: left; cursor: pointer;
 }
@@ -915,3 +915,12 @@ kbd {
 .intro-blocks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s4); }
 .intro-blocks h3 { margin: 0 0 var(--s2); font: 700 16px var(--font-body); }
 .intro-blocks p { margin: var(--s2) 0 0; font-size: 14px; line-height: 1.45; color: var(--ink-2); }
+
+.goal-chips { grid-area: intro; display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s2); }
+.challenge-chip { border-color: var(--coil); background: color-mix(in srgb, var(--coil) 12%, var(--board)); cursor: default; }
+.challenge-chip svg { color: var(--coil-deep); }
+.challenge-btn {
+  display: inline-flex; align-items: center; gap: var(--s1); margin: 0 0 var(--s2); padding: 6px 0;
+  border: 0; background: none; color: var(--current-deep); font: 700 15px var(--font-body); cursor: pointer;
+  text-decoration: underline; text-underline-offset: 3px;
+}

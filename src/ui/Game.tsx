@@ -1,12 +1,12 @@
 // The play screen: goal, machine, ladder, controls, results.
 import { useSignalEffect } from '@preact/signals';
 import { useEffect, useRef } from 'preact/hooks';
-import { Check, ChevronLeft, Gauge, Play, Repeat2, RotateCcw, Skull, Sparkles, Square, Wrench, X } from 'lucide-preact';
+import { Check, ChevronLeft, Gauge, Play, Repeat2, RotateCcw, Skull, Sparkles, Square, Swords, Wrench, X } from 'lucide-preact';
 import { signalsFor } from '../sim/levels';
 import { caption, driveInput, driveResets, failKind, frame, goal, level, levelSave, mode, result, runIndex, save } from '../state';
 import { dict, lang, sigText, t } from '../i18n';
 import {
-  cycleSpeed, goToGoal, leaveGame, nextGoal, nextLevel, pressDrive, resetScene, runTests, startDrive, stopDrive, stopRun,
+  challengeFriend, cycleSpeed, goToGoal, leaveGame, nextGoal, nextLevel, pressDrive, resetScene, runTests, startDrive, stopDrive, stopRun,
 } from '../runner';
 import { SCENES, type Scene } from './scenes';
 import { Ladder } from './Ladder';
@@ -61,6 +61,8 @@ function GoalBar() {
       </ol>
       <h1 class="goal-title">{goalText.title}</h1>
       <p class="goal-text">{goalText.text}</p>
+      {(goal.value.introduces || (save.value.challenge?.level === lv.id && save.value.challenge.goal === ls.goal)) && (
+        <div class="goal-chips">
       {goal.value.introduces && (
         <button class="intro-chip" onClick={() => {
           openBlocksSheet(t('ui.newOnGoal'), goal.value.introduces!);
@@ -69,6 +71,11 @@ function GoalBar() {
           <Sparkles size={16} aria-hidden="true" />
           <span>{t('ui.newOnGoal')}: {goal.value.introduces.map((b) => dict.value.blocks[b].name).join(', ')}</span>
         </button>
+      )}
+      {save.value.challenge?.level === lv.id && save.value.challenge.goal === ls.goal && (
+        <p class="intro-chip challenge-chip"><Swords size={16} aria-hidden="true" />{t('ui.challengeChip', { n: save.value.challenge.n })}</p>
+      )}
+        </div>
       )}
       <TestList />
     </header>
@@ -237,6 +244,7 @@ function ResultPanel() {
       <p class="result-meta">{n === 1 ? t('ui.passedOne') : t('ui.passedAll', { n })}. {r.line}</p>
       <StarRow n={r.stars} big />
       <p>{tip}</p>
+      <button class="challenge-btn" onClick={() => challengeFriend(r.contacts)}><Swords size={16} aria-hidden="true" />{t('ui.challenge')}</button>
       <div class="result-actions">
         <button class="btn" onClick={() => { result.value = null; }}>{t('ui.keepTuning')}</button>
         {!r.lastGoal && <button class="btn primary" ref={primary} onClick={nextGoal}>{t('ui.nextGoal')}</button>}

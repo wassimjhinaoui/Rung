@@ -55,6 +55,9 @@ const EVENTS = {
   coach: { done: 'b', skipped: 'n', step: 'n' },
   code: { level: 's' },
   intro: { level: 's', goal: 'n' },
+  challenge: { level: 's', goal: 'n', n: 'n' },
+  challengeOpen: { level: 's', goal: 'n', n: 'n' },
+  challengeWon: { level: 's', goal: 'n', n: 'n', friend: 'n' },
 };
 const ok = (v, type) =>
   type === 'n' ? Number.isFinite(v) && Math.abs(v) < 1e7
@@ -113,7 +116,7 @@ function perPlayer() {
     let p = players.get(r.anon);
     if (!p) {
       p = { anon: r.anon, first: r.received, last: r.received, sids: new Set(), active: 0, lastT: null, lastSid: null,
-        country: null, vw: null, lang: null, runs: 0, passes: 0, fails: 0, hints: 0, drives: 0, manual: 0, shares: 0, codes: 0, intros: 0,
+        country: null, vw: null, lang: null, runs: 0, passes: 0, fails: 0, hints: 0, drives: 0, manual: 0, shares: 0, codes: 0, intros: 0, challenges: 0, challenged: 0,
         guide: null, guideStep: -1, reached: null, passed: new Set(), cur: null, events: [] };
       players.set(r.anon, p);
     }
@@ -132,6 +135,8 @@ function perPlayer() {
     if (r.e === 'share') p.shares++;
     if (r.e === 'code') p.codes++;
     if (r.e === 'intro') p.intros++;
+    if (r.e === 'challenge') p.challenges++;
+    if (r.e === 'challengeOpen') p.challenged++;
     if (r.e === 'screen' && props.name === 'manual') p.manual++;
     if (r.e === 'coach') {
       if (props.done) p.guide = 'finished';
@@ -195,7 +200,7 @@ function summary() {
     goalsPassed: p.passed.size, finished: p.passed.has(lastGoal),
   }));
   // a readable log of what people did, newest first
-  const FEED = new Set(['session', 'run', 'hint', 'drive', 'share', 'code', 'coach']);
+  const FEED = new Set(['session', 'run', 'hint', 'drive', 'share', 'code', 'coach', 'challenge', 'challengeOpen', 'challengeWon']);
   const feed = list.flatMap((p) => p.events.filter((ev) => FEED.has(ev.e) || (ev.e === 'screen' && ev.props.name === 'manual'))
     .map((ev) => ({ no: p.no, e: ev.e, t: ev.received, props: ev.props })))
     .sort((a, b) => b.t - a.t).slice(0, 40);
@@ -218,6 +223,8 @@ function summary() {
       share: list.filter((p) => p.shares).length,
       code: list.filter((p) => p.codes).length,
       intro: list.filter((p) => p.intros).length,
+      challenge: list.filter((p) => p.challenges).length,
+      challenged: list.filter((p) => p.challenged).length,
       guideSeen: list.filter((p) => p.guideStep >= 0).length,
       guidePlus: list.filter((p) => p.guideStep >= 1).length,
       guidePicked: list.filter((p) => p.guideStep >= 2).length,

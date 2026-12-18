@@ -55,3 +55,20 @@ export function decode(hash: string): { level: LevelId; program: Program } | nul
     return null;
   }
 }
+
+// ---------- challenges ----------
+// "I solved this goal with N contacts, can you?" The link carries only the
+// level, the goal and the count, never the ladder, so it gives nothing away.
+export interface Challenge { level: LevelId; goal: number; n: number }
+
+export const encodeChallenge = (c: Challenge) => `#c=${c.level}.${c.goal}.${c.n}`;
+
+export function decodeChallenge(hash: string): Challenge | null {
+  const m = /^#c=([a-z]+)\.(\d{1,2})\.(\d{1,3})$/.exec(hash);
+  if (!m) return null;
+  const lv = LEVELS.find((l) => l.id === m[1]);
+  const goal = Number(m[2]);
+  const n = Number(m[3]);
+  if (!lv || goal >= lv.goals.length || n < 1) return null;
+  return { level: lv.id, goal, n };
+}
