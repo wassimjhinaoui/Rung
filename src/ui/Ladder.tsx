@@ -6,7 +6,7 @@ import type { JSX } from 'preact';
 import { Code, Share2, Trash2, Undo2 } from 'lucide-preact';
 import { contactPasses, contactToken, countContacts, rungFlow, type Coil, type Contact, type Rung as RungT } from '../sim/ladder';
 import { signalsFor, type SignalGroup } from '../sim/levels';
-import { confirmAsk, goal, level, levelSave, live, mode, rememberLadder, sandbox, toast, undoKey, undoLadder, undoStack, updateLevel, type Live } from '../state';
+import { confirmAsk, goal, job, level, levelSave, live, mode, rememberLadder, sandbox, toast, undoKey, undoLadder, undoStack, updateLevel, type Live } from '../state';
 import { sigText, t } from '../i18n';
 import { clearLadder, award } from '../runner';
 import { encode } from '../share';
@@ -194,7 +194,7 @@ export function Ladder() {
               <Undo2 size={18} />
             </button>
             <button class="icon-btn" aria-label={t('ui.showCode')} title={t('ui.showCode')} onClick={showCode}><Code size={18} /></button>
-            {!sandbox.value && <button class="icon-btn" aria-label={t('ui.share')} title={t('ui.share')} onClick={share}><Share2 size={18} /></button>}
+            {!sandbox.value && !job.value && <button class="icon-btn" aria-label={t('ui.share')} title={t('ui.share')} onClick={share}><Share2 size={18} /></button>}
             <button class="icon-btn" aria-label={t('ui.resetLadder')} title={t('ui.resetLadder')}
               onClick={() => { confirmAsk.value = { text: t('ui.resetLadderConfirm'), yes: t('ui.resetLadder'), danger: true, onYes: clearLadder }; }}>
               <Trash2 size={18} />

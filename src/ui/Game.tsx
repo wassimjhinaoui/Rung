@@ -3,12 +3,12 @@ import { useSignalEffect } from '@preact/signals';
 import { useEffect, useRef } from 'preact/hooks';
 import { Check, ChevronLeft, Gauge, Play, Repeat2, RotateCcw, Skull, Sparkles, Square, Swords, Wrench, X } from 'lucide-preact';
 import { signalsFor } from '../sim/levels';
-import { caption, driveInput, driveResets, failKind, frame, goal, level, levelSave, mode, result, runIndex, sandbox, save, updateSave } from '../state';
+import { caption, driveInput, driveResets, failKind, frame, goal, job, level, levelSave, mode, result, runIndex, sandbox, save, updateSave } from '../state';
 import { BlockDemo } from './Demo';
 import { play } from '../feedback';
 import { dict, lang, sigText, t } from '../i18n';
 import {
-  challengeFriend, cycleSpeed, goToGoal, leaveGame, nextGoal, nextLevel, pressDrive, resetScene, runTests, startDrive, stopDrive, stopRun,
+  challengeFriend, cycleSpeed, goToGoal, leaveGame, nextGoal, nextJob, nextLevel, openJob, pressDrive, resetScene, runTests, startDrive, stopDrive, stopRun,
 } from '../runner';
 import { SCENES, type Scene } from './scenes';
 import { Ladder } from './Ladder';
@@ -39,6 +39,21 @@ function GoalBar() {
   const ls = levelSave.value;
   const g = dict.value.levels[lv.id];
   const goalText = (g.goals as Record<string, { title: string; text: string }>)[goal.value.id];
+  const j = job.value;
+  if (j) {
+    const jt = (dict.value.jobs as Record<string, { title: string; ticket: string }>)[j.id];
+    return (
+      <header class="goalbar job-bar">
+        <button class="back" aria-label={`${t('ui.repair')}: ${jt.title}`} onClick={() => leaveGame('levels')}>
+          <ChevronLeft size={20} /><span>{t('ui.repair')}</span>
+        </button>
+        <h1 class="goal-title">{jt.title}</h1>
+        <p class="job-ticket"><Wrench size={16} aria-hidden="true" /><span><strong>{g.name}.</strong> {jt.ticket}</span></p>
+        <p class="goal-text">{t('ui.jobGoal')}</p>
+        <TestList />
+      </header>
+    );
+  }
   if (sandbox.value) {
     return (
       <header class="goalbar sandbox-bar">
@@ -251,6 +266,25 @@ function ResultPanel() {
   const tip = r.stars === 3
     ? (r.contacts < g.par ? t('ui.tipLean') : t('ui.tipPar'))
     : t('ui.tipOver', { par: g.par, n: r.contacts });
+  const jb = job.value;
+  if (jb) {
+    const nx = nextJob();
+    const jt = (dict.value.jobs as Record<string, { title: string }>)[jb.id];
+    return (
+      <div class="result pass" role="dialog" aria-live="assertive">
+        <h2>{t('ui.jobDone', { job: jt.title })}</h2>
+        <p class="result-meta">{n === 1 ? t('ui.passedOne') : t('ui.passedAll', { n })}. {r.line}</p>
+        <StarRow n={r.stars} big />
+        <p>{tip}</p>
+        <div class="result-actions">
+          <button class="btn" onClick={() => { result.value = null; }}>{t('ui.keepTuning')}</button>
+          {nx
+            ? <button class="btn primary" ref={primary} onClick={() => openJob(nx)}>{t('ui.nextJob')}</button>
+            : <button class="btn primary" ref={primary} onClick={() => leaveGame('levels')}>{t('ui.repair')}</button>}
+        </div>
+      </div>
+    );
+  }
   const heading = r.lastGoal ? (r.lastLevel ? t('ui.gameDone') : t('ui.levelDone', { level: d.name })) : t('ui.goalDone', { goal: title });
   return (
     <div class="result pass" role="dialog" aria-live="assertive">
@@ -272,7 +306,7 @@ function ResultPanel() {
 /** "New block unlocked": a reward card, the first time a goal needs a block the player has never had. */
 function NewBlocks() {
   const blocks = (goal.value.introduces ?? []).filter((b) => !(save.value.seenBlocks ?? []).includes(b));
-  const show = blocks.length > 0 && !sandbox.value && mode.value === 'edit' && !result.value && coachStep.value < 0
+  const show = blocks.length > 0 && !sandbox.value && !job.value && mode.value === 'edit' && !result.value && coachStep.value < 0
     && !document.documentElement.classList.contains('capture');
   const btn = useRef<HTMLButtonElement>(null);
   useEffect(() => {

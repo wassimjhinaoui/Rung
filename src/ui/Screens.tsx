@@ -1,13 +1,14 @@
 // Menu, level map, manual and settings.
 import type { ComponentChildren } from 'preact';
 import {
-  BookOpen, Check, CircleHelp, FlaskConical, ChevronLeft, ChevronRight, ListOrdered, Lock, Map as MapIcon, Settings as Cog, Skull, Trophy,
+  BookOpen, Check, CircleHelp, FlaskConical, Wrench, ChevronLeft, ChevronRight, ListOrdered, Lock, Map as MapIcon, Settings as Cog, Skull, Trophy,
 } from 'lucide-preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ALL_BLOCKS, DISASTERS, LEVELS, levelIndex, levelTeaching, signalsFor, type BlockId, type LevelId } from '../sim/levels';
 import { confirmAsk, freshSave, manualTab, save, screen, updateSave, type ManualTab, type Speed } from '../state';
 import { dict, lang, setLang, sigText, t, type Lang } from '../i18n';
-import { openLevel, openSandbox } from '../runner';
+import { openJob, openLevel, openSandbox } from '../runner';
+import { JOBS } from '../sim/jobs';
 import { play } from '../feedback';
 import { Progress, StarRow } from './bits';
 import { BlockDemo } from './Demo';
@@ -77,6 +78,8 @@ export function Menu() {
           meta={save.value.disasters.length ? `${t('ui.manualTabs.disasters')}: ${save.value.disasters.length}` : undefined} />
         <MenuLink icon={<FlaskConical size={20} />} label={t('ui.sandbox')} onClick={() => { screen.value = 'sandbox'; }} />
         <MenuLink icon={<Cog size={20} />} label={t('ui.settings')} onClick={() => { screen.value = 'settings'; }} />
+        <MenuLink icon={<Wrench size={20} />} label={t('ui.repair')} wide onClick={() => { screen.value = 'repair'; }}
+          meta={t('ui.repairMeta', { n: JOBS.filter((j) => !save.value.repair?.[j.id]?.stars[0]).length })} />
       </nav>
     </div>
   );
@@ -105,9 +108,9 @@ function BrandRung() {
   );
 }
 
-function MenuLink({ icon, label, meta, onClick }: { icon: ComponentChildren; label: string; meta?: string; onClick(): void }) {
+function MenuLink({ icon, label, meta, onClick, wide }: { icon: ComponentChildren; label: string; meta?: string; onClick(): void; wide?: boolean }) {
   return (
-    <button class="menu-link" onClick={() => { play('tap'); onClick(); }}>
+    <button class={`menu-link${wide ? ' wide' : ''}`} onClick={() => { play('tap'); onClick(); }}>
       {icon}<span>{label}{meta && <small>{meta}</small>}</span>
     </button>
   );
@@ -121,6 +124,35 @@ function LangSwitch() {
         <button key={l} role="radio" aria-checked={lang.value === l} class={lang.value === l ? 'on' : ''} onClick={() => setLang(l)}>{label}</button>
       ))}
     </div>
+  );
+}
+
+// ---------- repair shop ----------
+/** jobs: someone else's ladder with one bug, on machines the player already knows */
+export function Repair() {
+  return (
+    <Page title={t('ui.repair')}>
+      <p class="sandbox-intro">{t('ui.repairIntro')}</p>
+      <ul class="sandbox-list">
+        {JOBS.map((j) => {
+          const d = dict.value.levels[j.level];
+          const jt = (dict.value.jobs as Record<string, { title: string; ticket: string }>)[j.id];
+          const open = unlocked(j.level);
+          const st = save.value.repair?.[j.id]?.stars[0] ?? 0;
+          return (
+            <li key={j.id}>
+              <button class={`sandbox-card job-card${open ? '' : ' locked'}`} disabled={!open} onClick={() => { play('tap'); openJob(j); }}>
+                <MachinePicture id={j.level} />
+                <span class="sandbox-name">{open ? jt.title : t('ui.jobLocked', { n: levelIndex(j.level) + 1 })}</span>
+                <span class="sandbox-blurb">{d.name}</span>
+                {open && (st ? <StarRow n={st} /> : <span class="job-open">{t('ui.jobOpen')}</span>)}
+                {!open && <Lock size={18} class="job-lock" aria-hidden="true" />}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </Page>
   );
 }
 

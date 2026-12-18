@@ -1007,3 +1007,17 @@ kbd {
 @keyframes unlock-fade { from { opacity: 0; } }
 @keyframes unlock-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .unlock-card, .unlock-rays, .unlock-scrim { animation: none; } }
+
+/* repair shop */
+.menu-link.wide { grid-column: 1 / -1; min-height: 0; }
+.job-card { position: relative; }
+.job-card.locked { opacity: .55; }
+.job-card .job-open { font-weight: 800; font-size: 13px; color: var(--current-deep, #b4500a); }
+.job-card .job-lock { position: absolute; top: 10px; right: 10px; color: var(--muted); }
+.job-ticket {
+  display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; padding: 10px 12px;
+  background: #fff8e6; border: 1px solid #f0d58c; border-left: 4px solid #e0a526; border-radius: 8px; line-height: 1.4; font-size: 15px; color: var(--ink);
+}
+.job-ticket svg { flex: none; margin-top: 2px; color: #8a6110; }
+.job-bar { grid-template-areas: 'back back back' 'title title title' 'ticket ticket ticket' 'text text text' 'tests tests tests'; }
+.job-ticket { grid-area: ticket; margin-top: var(--s2); max-width: 62ch; }

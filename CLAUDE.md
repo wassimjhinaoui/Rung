@@ -42,6 +42,8 @@ publishes to GitHub Pages: https://wassimjhinaoui.github.io/Rung/
 - `src/sim/<machine>.ts`: each machine's physics, failure codes and scenarios.
 - `src/sim/levels.ts`: levels, goals, par, and `introduces` (blocks a goal first needs).
 - `src/sim/hints.ts`: a fix diagram for every failure code.
+- `src/sim/jobs.ts`: Repair shop jobs (a buggy ladder, one goal's tests, the fix as par).
+  `sim.test.ts` checks every bug fails with its code and every fix passes.
 - `src/sim/st.ts`: converts a ladder to IEC 61131-3 Structured Text ("Show as code").
 - `src/i18n/en.ts`, `fr.ts`: all text. `t()` supports plurals: `{n|one|many}`.
 - `src/ui/`: screens, ladder editor, bottom sheets, guide (`Coach.tsx`), scenes per machine.

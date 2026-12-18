@@ -6,7 +6,7 @@ import { decode, decodeChallenge } from '../share';
 import { LEVELS, levelIndex } from '../sim/levels';
 import { openLevel, takeChallenge } from '../runner';
 import { Game } from './Game';
-import { Levels, Manual, Menu, Sandbox, Settings } from './Screens';
+import { Levels, Manual, Menu, Repair, Sandbox, Settings } from './Screens';
 
 export function App() {
   useEffect(() => {
@@ -50,6 +50,7 @@ export function App() {
       {s === 'manual' && <Manual />}
       {s === 'settings' && <Settings />}
       {s === 'sandbox' && <Sandbox />}
+      {s === 'repair' && <Repair />}
       {s === 'game' && <Game />}
       <Toasts />
       <ConfirmDialog />

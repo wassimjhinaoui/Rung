@@ -6,8 +6,9 @@ import { DT, runScenario, type Frame, type Result } from './sim/machine';
 import { DISASTERS, LEVELS, levelIndex, signalsFor, stars, type LevelId } from './sim/levels';
 import {
   caption, rememberLadder, runIndex, driveInput, driveResets, failKind, frame, freshLevel, goal, level, levelSave, live, mode, result, save,
-  sandbox, screen, toast, updateLevel, updateSave, type Live,
+  sandbox, screen, toast, updateLevel, updateSave, type Live, job, freshJob,
 } from './state';
+import { JOBS, type Job } from './sim/jobs';
 import { dict, t } from './i18n';
 import { play as sfx } from './feedback';
 import { goalOpened, ran, track } from './stats';
@@ -112,7 +113,8 @@ export async function runTests() {
   // the outcome is known before playback, so it counts even if they stop watching
   const failed = results.findIndex((r) => r.fail);
   const n = countContacts(ls.program);
-  ran({
+  // repair jobs report through their own events, not as level goals
+  if (!job.peek()) ran({
     level: l.id, goal: ls.goal, contacts: n, pass: failed < 0,
     fail: failed < 0 ? null : results[failed].fail, test: failed, stars: failed < 0 ? stars(n, g.par) : 0,
   });
@@ -193,6 +195,17 @@ function pass() {
   const g = goal.peek();
   const n = countContacts(ls.program);
   const st = stars(n, g.par);
+  const j = job.peek();
+  if (j) {
+    updateLevel((x) => { x.stars[0] = Math.max(x.stars[0] ?? 0, st); x.fails = 0; });
+    const lines = dict.peek().passLines;
+    sfx('pass');
+    result.value = { kind: 'pass', stars: st, contacts: n, lastGoal: true, lastLevel: false, line: lines[Math.floor(Math.random() * lines.length)] };
+    award('firstPass');
+    if (n < g.par) award('lean');
+    track('jobDone', { job: j.id, n });
+    return;
+  }
   const lastGoal = ls.goal === l.goals.length - 1;
   const li = levelIndex(l.id);
   const lastLevel = li === LEVELS.length - 1;
@@ -273,6 +286,7 @@ export function openLevel(id: LevelId) {
   });
   batch(() => {
     sandbox.value = false;
+    job.value = null;
     result.value = null;
     screen.value = 'game';
   });
@@ -295,6 +309,7 @@ export function leaveGame(to: 'menu' | 'levels' | 'manual' = 'menu') {
   stopDrive();
   result.value = null;
   if (sandbox.peek()) { sandbox.value = false; screen.value = to === 'levels' ? 'sandbox' : to; return; }
+  if (job.peek()) { job.value = null; screen.value = to === 'levels' ? 'repair' : to; return; }
   screen.value = to;
 }
 
@@ -304,6 +319,7 @@ export function openSandbox(id: LevelId) {
   stopDrive();
   updateSave((s) => { s.current = id; });
   batch(() => {
+    job.value = null;
     sandbox.value = true;
     result.value = null;
     mode.value = 'edit';
@@ -315,8 +331,33 @@ export function openSandbox(id: LevelId) {
 
 export function clearLadder() {
   const id = save.peek().current;
+  const j = job.peek();
   rememberLadder();
-  updateLevel((x) => { x.program = freshLevel(id).program; });
+  // in the repair shop, "start over" brings back the ladder as it was handed over
+  updateLevel((x) => { x.program = j ? freshJob(j).program : freshLevel(id).program; });
+}
+
+/** a repair job: the machine, someone else's buggy ladder, one goal's tests */
+export function openJob(j: Job) {
+  stopRun();
+  stopDrive();
+  updateSave((s) => { s.current = j.level; });
+  batch(() => {
+    sandbox.value = false;
+    job.value = j;
+    result.value = null;
+    mode.value = 'edit';
+    screen.value = 'game';
+  });
+  resetScene();
+  track('job', { job: j.id });
+}
+
+/** the next job the player can open, after this one */
+export function nextJob(): Job | null {
+  const j = job.peek();
+  const i = j ? JOBS.indexOf(j) : -1;
+  return JOBS.slice(i + 1).find((x) => levelIndex(x.level) <= save.peek().unlockedLevel) ?? null;
 }
 
 // ---------- test drive: the player works the buttons ----------

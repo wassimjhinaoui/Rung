@@ -2,9 +2,10 @@
 // writes them. The simulator itself stays pure.
 import type { Challenge } from './share';
 import { computed, effect, signal } from '@preact/signals';
-import type { Contact, Program, Signals } from './sim/ladder';
+import { countContacts, type Contact, type Program, type Signals } from './sim/ladder';
 import type { Frame } from './sim/machine';
 import { LEVELS, levelById, type BlockId, type LevelId } from './sim/levels';
+import { bugProgram, fixProgram, type Job } from './sim/jobs';
 
 export interface LevelSave {
   goal: number;
@@ -39,6 +40,8 @@ export interface Save {
   challenge?: Challenge;
   /** free-play ladders, one per machine, kept apart from the level ladders */
   sandbox?: Partial<Record<LevelId, LevelSave>>;
+  /** repair shop ladders and stars, by job id */
+  repair?: Record<string, LevelSave>;
   /** blocks whose "new block unlocked" card the player has seen */
   seenBlocks?: BlockId[];
 }
@@ -158,17 +161,33 @@ export const sandbox = signal(false);
 const SANDBOX_SIGNALS = { relays: ['M1', 'M2', 'M3', 'M4'], timers: ['T1', 'T2', 'T3', 'T4'], counters: ['C1', 'C2'] };
 const sandboxFresh = freshLevel;
 
+/** repair shop: a machine with someone else's buggy ladder to fix */
+export const job = signal<Job | null>(null);
+export const freshJob = (j: Job): LevelSave => ({ ...freshLevel(j.level), program: bugProgram(j) });
+export const jobPar = (j: Job) => countContacts(fixProgram(j));
+
 export const level = computed(() => {
   const l = levelById(save.value.current);
   return sandbox.value ? { ...l, ...SANDBOX_SIGNALS } : l;
 });
-export const levelSave = computed(() => (sandbox.value
-  ? save.value.sandbox?.[save.value.current] ?? sandboxFresh(save.value.current)
-  : save.value.levels[save.value.current]));
-export const goal = computed(() => level.value.goals[sandbox.value ? 0 : levelSave.value.goal]);
+export const levelSave = computed(() => {
+  const j = job.value;
+  if (j) return save.value.repair?.[j.id] ?? freshJob(j);
+  return sandbox.value
+    ? save.value.sandbox?.[save.value.current] ?? sandboxFresh(save.value.current)
+    : save.value.levels[save.value.current];
+});
+export const goal = computed(() => {
+  const j = job.value;
+  // a job uses one goal's tests, with the fix's contact count as par and nothing new to announce
+  if (j) return { ...level.value.goals[j.goal], par: jobPar(j), introduces: undefined };
+  return level.value.goals[sandbox.value ? 0 : levelSave.value.goal];
+});
 
 export function updateLevel(fn: (l: LevelSave) => void) {
   updateSave((s) => {
+    const j = job.peek();
+    if (j) { s.repair ??= {}; return fn((s.repair[j.id] ??= freshJob(j))); }
     if (!sandbox.peek()) return fn(s.levels[s.current]);
     s.sandbox ??= {};
     fn((s.sandbox[s.current] ??= sandboxFresh(s.current)));
@@ -176,7 +195,7 @@ export function updateLevel(fn: (l: LevelSave) => void) {
 }
 
 // ---------- screens ----------
-export type Screen = 'menu' | 'levels' | 'manual' | 'settings' | 'game' | 'sandbox';
+export type Screen = 'menu' | 'levels' | 'manual' | 'settings' | 'game' | 'sandbox' | 'repair';
 export const screen = signal<Screen>('menu');
 export type ManualTab = 'blocks' | 'machines' | 'disasters' | 'achievements';
 export const manualTab = signal<ManualTab>('blocks');
@@ -200,7 +219,7 @@ export const runIndex = signal(-1);
 /** earlier versions of each level's ladder, newest last; lives for the session */
 export const undoStack = signal<Record<string, Program[]>>({});
 /** undo history is kept per ladder: each level, and each machine's sandbox */
-export const undoKey = () => (sandbox.value ? 'sandbox:' : '') + save.value.current;
+export const undoKey = () => (job.value ? `job:${job.value.id}` : (sandbox.value ? 'sandbox:' : '') + save.value.current);
 const UNDO_MAX = 40;
 
 /** remember the ladder as it is now, before a change */

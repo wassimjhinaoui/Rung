@@ -4,7 +4,7 @@
 import { computed, effect } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
 import { Lightbulb } from 'lucide-preact';
-import { level, levelSave, mode, result, sandbox, save, updateSave } from '../state';
+import { job, level, levelSave, mode, result, sandbox, save, updateSave } from '../state';
 import { t } from '../i18n';
 import { sheetRequest } from './Sheet';
 import { track } from '../stats';
@@ -14,7 +14,7 @@ export const COACH_DONE = 3;
 /** -1 when the guide is off, otherwise the step to show (0, 1 or 2) */
 export const coachStep = computed(() => {
   const s = save.value;
-  if (s.coach >= COACH_DONE || sandbox.value) return -1;
+  if (s.coach >= COACH_DONE || sandbox.value || job.value) return -1;
   if (level.value.id !== 'garage' || levelSave.value.goal !== 0) return -1;
   if (mode.value !== 'edit' || result.value) return -1;
   if (sheetRequest.value?.type === 'contact') return 1;

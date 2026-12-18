@@ -347,3 +347,17 @@ describe('ladder links with compare contacts', () => {
     expect(decode('#l=compressor&p=' + encodeURIComponent('out:COMP:=COMP>3='))).toBeNull();
   });
 });
+
+describe('repair shop', () => {
+  it('every bug breaks the way its ticket says, and every fix passes', async () => {
+    const { JOBS, bugProgram, fixProgram } = await import('./jobs');
+    const ids = new Set<string>();
+    for (const j of JOBS) {
+      expect(ids.has(j.id), `${j.id} is unique`).toBe(false);
+      ids.add(j.id);
+      expect(DISASTERS[j.level], `${j.id} breaks with a known code`).toContain(j.breaks);
+      expect(fails(j.level, j.goal, bugProgram(j)), `${j.id} bug`).toContain(j.breaks);
+      expect(fails(j.level, j.goal, fixProgram(j)).every((f) => f === null), `${j.id} fix`).toBe(true);
+    }
+  });
+});
