@@ -925,8 +925,12 @@ kbd {
   text-decoration: underline; text-underline-offset: 3px;
 }
 /* dev-only demo recording: no motion, no toasts */
-.capture *, .capture *::before, .capture *::after { transition: none !important; animation: none !important; }
-.capture .toasts { display: none !important; }
+.capture *, .capture *::before, .capture *::after {
+  transition: none !important;
+  /* jump to each animation's end state, so a crash shows its final picture */
+  animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
+}
+.capture .toasts, .capture .caption { display: none !important; }
 
 /* sandbox */
 .sandbox-intro { margin: 0 0 var(--s4); max-width: 60ch; line-height: 1.5; color: var(--ink-2); }
