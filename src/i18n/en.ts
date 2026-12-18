@@ -497,6 +497,45 @@ export const en = {
         overwhelmed: { headline: 'One pump against a storm. The pit overflowed.', hint: 'At the high-high float, start both pumps.' },
       },
     },
+    sorter: {
+      name: 'Sorter',
+      drive: { AIR: 'Cut the air' },
+      blurb: 'Tall boxes go in the bin, short ones ride on. An air cylinder does the pushing.',
+      signals: {
+        TALL: sig('Height eye', 'Tall eye', 'a tall box is passing the height eye', 'no tall box at the height eye'),
+        EYE: sig('Box eye', 'Box eye', 'a box is in front of the pusher', 'nothing in front of the pusher'),
+        IN: sig('Rod home', 'In', 'the rod is all the way back', 'the rod is not home'),
+        OUT: sig('Rod out', 'Out', 'the rod is all the way out', 'the rod is not fully out'),
+        BELT: sig('Belt', 'Belt', 'the belt runs', 'the belt is stopped'),
+        PUSH: sig('Push valve', 'Push', 'air pushes the rod out', 'the spring pulls the rod back'),
+        ALARM: sig('Alarm', 'Alarm', 'the alarm beacon is on', 'the alarm beacon is off'),
+      },
+      goals: {
+        push: { title: 'Push it off', text: 'Only tall boxes for now. Push each one into the bin: out at the box eye, back at the Out switch. Stop the belt while the rod is out.' },
+        sort: { title: 'Only the tall ones', text: 'Now short boxes come too. The height eye is upstream of the pusher, so remember a tall box until it arrives.' },
+        stuck: { title: 'Stuck cylinder', text: 'If the rod has not reached Out a second after you push, the air has failed. Light the alarm.' },
+      },
+      tests: {
+        tallOnly: 'Three tall boxes',
+        mixed: 'Tall and short',
+        shortFirst: 'Short box first',
+        stall: 'Air fails',
+      },
+      scenarios: {
+        tallOnly: 'Three tall boxes, one after another.',
+        mixed: 'Tall and short boxes, mixed.',
+        shortFirst: 'A short box, two tall ones, a short one.',
+        stall: 'The air supply fails at 3.5 s, during the second push.',
+      },
+      fails: {
+        missed: { headline: 'A tall box rode past the pusher. It is on the wrong line now.', hint: 'Push at the box eye; pull back at the Out switch.' },
+        jam: { headline: 'A box ran into the rod. The belt is jammed.', hint: 'Run the belt only while the rod is home.' },
+        idle: { headline: 'Boxes are still waiting. The belt hardly moved.', hint: 'The belt runs whenever the rod is home.' },
+        wrongBox: { headline: 'You pushed a short box into the tall bin.', hint: 'A relay remembers a tall box from the height eye until it reaches the pusher.' },
+        noAlarm: { headline: 'The rod is stuck half out, and nobody knows.', hint: 'A timer on Push and not Out: if it runs out, the rod is stuck.' },
+        falseAlarm: { headline: 'The alarm went off with nothing wrong. Nobody trusts it now.', hint: 'Only alarm when the rod has not reached Out in time.' },
+      },
+    },
   },
 
   blocks: {

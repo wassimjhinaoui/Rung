@@ -499,6 +499,45 @@ export const fr: Dict = {
         overwhelmed: { headline: 'Une pompe contre un orage. La fosse a débordé.', hint: 'Au flotteur très haut, démarrer les deux pompes.' },
       },
     },
+    sorter: {
+      name: 'Tri des colis',
+      drive: { AIR: 'Couper l\'air' },
+      blurb: 'Les grands colis vont dans le bac, les petits continuent. Un vérin pneumatique pousse.',
+      signals: {
+        TALL: sig('Cellule hauteur', 'Hauteur', 'un grand colis passe devant la cellule hauteur', 'pas de grand colis à la cellule hauteur'),
+        EYE: sig('Cellule colis', 'Colis', 'un colis est devant le poussoir', 'rien devant le poussoir'),
+        IN: sig('Tige rentrée', 'Rentrée', 'la tige est complètement rentrée', 'la tige n\'est pas rentrée'),
+        OUT: sig('Tige sortie', 'Sortie', 'la tige est complètement sortie', 'la tige n\'est pas complètement sortie'),
+        BELT: sig('Tapis', 'Tapis', 'le tapis avance', 'le tapis est arrêté'),
+        PUSH: sig('Distributeur', 'Pousser', 'l\'air pousse la tige', 'le ressort ramène la tige'),
+        ALARM: sig('Alarme', 'Alarme', 'le gyrophare est allumé', 'le gyrophare est éteint'),
+      },
+      goals: {
+        push: { title: 'Pousser', text: 'Que des grands colis pour l\'instant. Poussez chacun dans le bac : sortie à la cellule colis, retour au capteur Sortie. Arrêtez le tapis tant que la tige est sortie.' },
+        sort: { title: 'Seulement les grands', text: 'Les petits colis arrivent aussi. La cellule hauteur est avant le poussoir : retenez le grand colis jusqu\'à son arrivée.' },
+        stuck: { title: 'Vérin bloqué', text: 'Si la tige n\'a pas atteint Sortie une seconde après l\'ordre, l\'air manque. Allumez l\'alarme.' },
+      },
+      tests: {
+        tallOnly: 'Trois grands colis',
+        mixed: 'Grands et petits',
+        shortFirst: 'Petit colis d\'abord',
+        stall: 'Panne d\'air',
+      },
+      scenarios: {
+        tallOnly: 'Trois grands colis à la suite.',
+        mixed: 'Grands et petits colis mélangés.',
+        shortFirst: 'Un petit colis, deux grands, un petit.',
+        stall: 'L\'air comprimé tombe à 3,5 s, pendant la deuxième poussée.',
+      },
+      fails: {
+        missed: { headline: 'Un grand colis est passé devant le poussoir. Il part sur la mauvaise ligne.', hint: 'Poussez à la cellule colis ; rentrez au capteur Sortie.' },
+        jam: { headline: 'Un colis a heurté la tige. Le tapis est bloqué.', hint: 'Le tapis ne tourne que tige rentrée.' },
+        idle: { headline: 'Des colis attendent encore. Le tapis a à peine bougé.', hint: 'Le tapis tourne dès que la tige est rentrée.' },
+        wrongBox: { headline: 'Vous avez poussé un petit colis dans le bac des grands.', hint: 'Un relais retient le grand colis vu par la cellule hauteur jusqu\'au poussoir.' },
+        noAlarm: { headline: 'La tige est bloquée à mi-course, et personne ne le sait.', hint: 'Une tempo sur Pousser et pas Sortie : si elle arrive au bout, la tige est bloquée.' },
+        falseAlarm: { headline: 'L\'alarme a sonné sans raison. Plus personne n\'y croit.', hint: 'N\'alarmez que si la tige n\'a pas atteint Sortie à temps.' },
+      },
+    },
   },
 
   blocks: {

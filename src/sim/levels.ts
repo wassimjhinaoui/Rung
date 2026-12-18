@@ -9,8 +9,9 @@ import { carwash, WASH_SCENARIOS as W } from './carwash';
 import { mixer, MIX_SCENARIOS as X } from './mixer';
 import { starter, STAR_SCENARIOS as Y } from './starter';
 import { sump, SUMP_SCENARIOS as Z } from './sump';
+import { sorter, SORT_SCENARIOS as Q } from './sorter';
 
-export type LevelId = 'garage' | 'tank' | 'crossing' | 'packer' | 'carwash' | 'mixer' | 'starter' | 'sump';
+export type LevelId = 'garage' | 'tank' | 'crossing' | 'packer' | 'carwash' | 'mixer' | 'starter' | 'sump' | 'sorter';
 export type BlockId = 'contact' | 'nc' | 'coil' | 'branch' | 'latch' | 'relay' | 'timer' | 'rise' | 'counter' | 'offdelay';
 
 export interface Goal {
@@ -138,6 +139,18 @@ export const LEVELS: Level[] = [
       { id: 'storm', scenarios: [Z.turns, Z.trip2, Z.storm], par: 18 },
     ],
   },
+  {
+    id: 'sorter',
+    machine: sorter,
+    teaches: [],
+    relays: ['M1', 'M2'], timers: ['T1', 'T2'], counters: ['C1'],
+    start: [out('BELT'), out('PUSH')],
+    goals: [
+      { id: 'push', scenarios: [Q.tallOnly], par: 3 },
+      { id: 'sort', scenarios: [Q.tallOnly, Q.mixed, Q.shortFirst], par: 6 },
+      { id: 'stuck', scenarios: [Q.mixed, Q.stall], par: 9 },
+    ],
+  },
 ];
 
 export const levelById = (id: LevelId) => LEVELS.find((l) => l.id === id)!;
@@ -193,6 +206,7 @@ export const DISASTERS: Record<LevelId, string[]> = {
   packer: ['beltIdle', 'stopIgnored', 'overflow', 'halfEmpty', 'noFull', 'falseFull'],
   mixer: ['unasked', 'overflow', 'notFull', 'unmixed', 'dryRun', 'drainFill', 'stuck', 'extraBatch'],
   sump: ['flood', 'dryRun', 'twoPumps', 'sameOne', 'deadPump', 'overwhelmed'],
+  sorter: ['missed', 'jam', 'idle', 'wrongBox', 'noAlarm', 'falseAlarm'],
   starter: ['unasked', 'noStart', 'noHold', 'noStar', 'noStop', 'short', 'gapShort', 'jolt', 'stuckStar', 'overload', 'autoRestart'],
   carwash: ['noSoap', 'soapLong', 'noRinse', 'rinseLong', 'wet', 'dryLong', 'emptyBay', 'flicker'],
 };

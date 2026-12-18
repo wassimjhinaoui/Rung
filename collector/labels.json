@@ -145,5 +145,21 @@
       "deadPump": "You kept asking a tripped pump. The pit overflowed.",
       "overwhelmed": "One pump against a storm. The pit overflowed."
     }
+  },
+  "sorter": {
+    "name": "Sorter",
+    "goals": [
+      "Push it off",
+      "Only the tall ones",
+      "Stuck cylinder"
+    ],
+    "fails": {
+      "missed": "A tall box rode past the pusher. It is on the wrong line now.",
+      "jam": "A box ran into the rod. The belt is jammed.",
+      "idle": "Boxes are still waiting. The belt hardly moved.",
+      "wrongBox": "You pushed a short box into the tall bin.",
+      "noAlarm": "The rod is stuck half out, and nobody knows.",
+      "falseAlarm": "The alarm went off with nothing wrong. Nobody trusts it now."
+    }
   }
 }

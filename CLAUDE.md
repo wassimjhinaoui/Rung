@@ -1,7 +1,7 @@
 # Rung: notes for Claude
 
 Rung is a mobile-first web puzzle game: wire machines with ladder logic, press Run, watch them
-work or break. Eight levels (garage, tank, crossing, packer, carwash, mixer, starter, sump),
+work or break. Nine levels (garage, tank, crossing, packer, carwash, mixer, starter, sump, sorter),
 English and French. See README.md for the level checklist.
 
 ## About the owner

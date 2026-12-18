@@ -8,6 +8,7 @@ import { carwashScene } from './carwash';
 import { mixerScene } from './mixer';
 import { starterScene } from './starter';
 import { sumpScene } from './sump';
+import { sorterScene } from './sorter';
 
 export type { Scene } from './svg';
 
@@ -20,4 +21,5 @@ export const SCENES: Record<LevelId, (host: HTMLElement, label: Label, aria: str
   mixer: mixerScene,
   starter: starterScene,
   sump: sumpScene,
+  sorter: sorterScene,
 };

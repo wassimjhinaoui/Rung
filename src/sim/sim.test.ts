@@ -69,6 +69,11 @@ const REF: Record<LevelId, Program[]> = {
     prog('S M1 = P1', 'R M1 = P2', 'S P1 = (!M1 | F2) & HI & !F1 & !P2', 'S P2 = (M1 | F1) & HI & !F2 & !P1',
       'S P1 = HIHI & !F1', 'S P2 = HIHI & !F2', 'R P1 = !LO', 'R P2 = !LO'),
   ],
+  sorter: [
+    prog('S PUSH = EYE', 'R PUSH = OUT', 'BELT = IN'),
+    prog('S M1 = TALL', 'S PUSH = EYE & M1', 'R PUSH = OUT', 'R M1 = OUT', 'BELT = IN'),
+    prog('S M1 = TALL', 'S PUSH = EYE & M1', 'R PUSH = OUT', 'R M1 = OUT', 'BELT = IN', 'TON T1 1 = PUSH & !OUT', 'ALARM = T1'),
+  ],
 };
 
 describe('ladder', () => {
@@ -194,6 +199,13 @@ describe('typical mistakes fail visibly', () => {
   it('mixer: one batch is not three', () => has('mixer', 2, REF.mixer[1], 'stuck'));
 
   it('sump: no pump floods', () => has('sump', 0, prog('P1 = '), 'flood'));
+  it('sorter: a belt that never runs sits idle', () => has('sorter', 0, prog('BELT = '), 'idle'));
+  it('sorter: no pusher lets a tall box by', () => has('sorter', 0, prog('BELT = !PUSH'), 'missed'));
+  it('sorter: a belt that keeps running jams the rod', () => has('sorter', 0, prog('S PUSH = EYE', 'R PUSH = OUT', 'BELT = !OUT'), 'jam'));
+  it('sorter: pushing every box pushes a short one', () => has('sorter', 1, REF.sorter[0], 'wrongBox'));
+  it('sorter: pushing on the height eye misses', () => has('sorter', 1, prog('S PUSH = EYE & TALL', 'R PUSH = OUT', 'BELT = IN'), 'missed'));
+  it('sorter: no watchdog, no alarm', () => has('sorter', 2, REF.sorter[1], 'noAlarm'));
+  it('sorter: an alarm on every push is false', () => has('sorter', 2, [...REF.sorter[1], ...prog('ALARM = PUSH')], 'falseAlarm'));
   it('sump: a pump that never stops runs dry', () => has('sump', 0, prog('S P1 = HI'), 'dryRun'));
   it('sump: one pump does all the work', () => has('sump', 1, REF.sump[0], 'sameOne'));
   it('sump: alternating with no interlock starts both', () =>
